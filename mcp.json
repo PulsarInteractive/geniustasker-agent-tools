@@ -6,7 +6,9 @@
       "command": "npx",
       "args": [
         "-y",
-        "@pulsarinteractive/geniustasker@0.1.0-beta.29",
+        "--prefer-offline",
+        "--ignore-scripts",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30",
         "mcp",
         "--environment",
         "production",

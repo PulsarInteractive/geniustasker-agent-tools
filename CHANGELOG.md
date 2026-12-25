@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.30
+
+- Start the pinned MCP server from the plugin directory even when an older global CLI exists. The launcher uses an npm alias and reuses the cached package without running install scripts.
+- Check which CLI is running with `geniustasker --version` before connecting an account.
+
 ## 0.1.0-beta.29
 
 - Write readable project guides from approved sources. Choose from 21 French and English templates, distinguish open questions from decisions, and verify chapter links, search terms and illustrations.

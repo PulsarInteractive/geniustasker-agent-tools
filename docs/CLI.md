@@ -90,7 +90,7 @@ for binding, importance, permissions, recovery and hosted MCP equivalents.
 Requires Node.js 22.13 or newer. To connect to the account you use in TestFlight, run the following commands once the pinned version is available on npm.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.29
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.30
 geniustasker auth login --environment production --context tasker-beta
 geniustasker whoami --environment production --context tasker-beta --json
 geniustasker capabilities --environment production --context tasker-beta --json
@@ -183,7 +183,9 @@ launching stdio servers with this entry (adjust environment/context as needed):
       "command": "npx",
       "args": [
         "-y",
-        "@pulsarinteractive/geniustasker@0.1.0-beta.29",
+        "--prefer-offline",
+        "--ignore-scripts",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30",
         "mcp",
         "--environment",
         "production",
@@ -618,6 +620,10 @@ access. A link can become unavailable if permissions change. Preserve unrelated
 references and use the exact current revision for each authorized edit.
 
 For project-owned reusable task selections, see [Shared project filters](PROJECT_FILTERS.md).
+
+## Check the running version
+
+Run `geniustasker --version` or `geniustasker --version --json` without signing in. The plugin and the global CLI can be installed separately. Compare the MCP server's reported version with the pinned version in the plugin. If they differ, refresh the plugin and restart its server. The first launch needs the npm registry. Subsequent launches prefer the pinned package in the local cache.
 
 ## Updates
 

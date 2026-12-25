@@ -1,6 +1,6 @@
 {
   "name": "@pulsarinteractive/geniustasker",
-  "version": "0.1.0-beta.29",
+  "version": "0.1.0-beta.30",
   "private": false,
   "description": "GeniusTasker delegated CLI and local agent tools",
   "type": "module",

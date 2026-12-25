@@ -22,11 +22,21 @@ assert.ok(fs.readFileSync(root + 'LICENSE', 'utf8').startsWith('MIT License\n'))
 assert.ok(fs.readFileSync(root + 'LICENSES/Apache-2.0.txt', 'utf8').includes('Apache License'));
 
 assert.equal(read('package-lock.json').version, pkg.version);
-const spec = `${pkg.name}@${pkg.version}`;
+const spec = `geniustasker-plugin@npm:${pkg.name}@${pkg.version}`;
 assert.deepEqual(mcp.mcpServers.geniustasker, {
   type: 'stdio',
   command: 'npx',
-  args: ['-y', spec, 'mcp', '--environment', 'production', '--context', 'tasker-beta'],
+  args: [
+    '-y',
+    '--prefer-offline',
+    '--ignore-scripts',
+    spec,
+    'mcp',
+    '--environment',
+    'production',
+    '--context',
+    'tasker-beta',
+  ],
 });
 assert.ok(fs.readFileSync(root + 'src/mcp.mjs', 'utf8').includes(`version: '${pkg.version}'`));
 const { command, args } = mcp.mcpServers.geniustasker;

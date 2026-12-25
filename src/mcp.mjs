@@ -138,7 +138,7 @@ import { searchSchema, referenceSchema, searchMemory, resolveMemory } from './kn
  */
 export function createMcpServer(client) {
   const server = new McpServer(
-    { name: 'geniustasker', version: '0.1.0-beta.29' },
+    { name: 'geniustasker', version: '0.1.0-beta.30' },
     {
       instructions: assistantGuidance('local'),
     },

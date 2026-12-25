@@ -105,10 +105,12 @@ if (process.argv.includes('--install')) {
     }
     const read = async (name) => JSON.parse(await readFile(join(installed, name), 'utf8'));
     const config = (await read('mcp.json')).mcpServers.geniustasker;
-    const [yes, spec, ...args] = config.args;
+    const [yes, preferCache, noScripts, spec, ...args] = config.args;
     assert.equal(config.command, 'npx');
     assert.equal(yes, '-y');
-    assert.equal(spec, metadata.name + '@' + metadata.version);
+    assert.equal(preferCache, '--prefer-offline');
+    assert.equal(noScripts, '--ignore-scripts');
+    assert.equal(spec, 'geniustasker-plugin@npm:' + metadata.name + '@' + metadata.version);
     assert.deepEqual(args, ['mcp', '--environment', 'production', '--context', 'tasker-beta']);
     const home = join(clean, 'empty-home');
     await mkdir(home, { mode: 0o700 });

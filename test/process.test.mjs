@@ -9,7 +9,28 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { fixture, tokens } from './helpers.mjs';
 import { credentials } from '../src/client.mjs';
 
+import metadata from '../package.json' with { type: 'json' };
+
 const run = promisify(execFile);
+test('version works before login and never starts a server or adds a prompt', async () => {
+  const bin = fileURLToPath(new URL('../bin/geniustasker.mjs', import.meta.url));
+  for (const args of [['--version'], ['-v'], ['version'], ['--version', '--json']]) {
+    const { stdout, stderr } = await run(process.execPath, [bin, ...args], { env: { CI: '1' } });
+    assert.equal(stderr, '');
+    if (args.length === 1) {
+      assert.equal(stdout, metadata.version + '\n');
+    } else {
+      assert.deepEqual(JSON.parse(stdout), {
+        formatVersion: 1,
+        ok: true,
+        data: { name: metadata.name, version: metadata.version },
+      });
+    }
+  }
+  await assert.rejects(
+    run(process.execPath, [bin, '--version', '--environment', 'production'], { env: { CI: '1' } }),
+  );
+});
 const executable = fileURLToPath(new URL('fixtures/client-process.mjs', import.meta.url));
 async function http(t, handle) {
   const server = createServer(handle);

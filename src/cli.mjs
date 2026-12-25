@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import { spaceCommands, spaceRequest } from './space-components.mjs';
 import { withFeedbackDiscovery } from './presentation.mjs';
 import {
@@ -542,6 +543,18 @@ export async function main(
 ) {
   let releaseRuntime;
   try {
+    if (
+      ['--version', '-v', 'version'].includes(argv[0]) &&
+      (argv.length === 1 || (argv.length === 2 && argv[1] === '--json'))
+    ) {
+      const { name, version } = metadata;
+      stdout.write(
+        (argv[1]
+          ? JSON.stringify({ formatVersion: 1, ok: true, data: { name, version } })
+          : version) + '\n',
+      );
+      return 0;
+    }
     const { command, options } = parse(argv);
     const emit = (data) =>
       stdout.write(

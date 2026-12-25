@@ -256,7 +256,7 @@ test('distributed skills and live instructions name actual tools and use the pac
     }
     if (file.startsWith('docs/') || file.startsWith('skills/') || file === 'README.md') {
       for (const [line, args] of text.matchAll(
-        /^(?:geniustasker|(?:codex mcp add \S+ -- )?npx -y @pulsarinteractive\/geniustasker@\S+) (.+)$/gm,
+        /^(?:geniustasker|(?:codex mcp add \S+ -- )?npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive\/geniustasker@\S+) (.+)$/gm,
       )) {
         const argv = Array.from(
           args.matchAll(/'([^']*)'|"([^"]*)"|(\S+)/g),

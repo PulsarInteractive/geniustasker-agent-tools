@@ -12,7 +12,7 @@ For ChatGPT, [connect the hosted server](docs/CHATGPT.md) and check one project 
 The CLI requires **Node.js 22.13+** and a GeniusTasker account with agent access enabled. App access and agent access are approved separately. For TestFlight, use the same version and production context as the bundled plugin. Check that the exact version is available on npm. If it is unavailable, the beta tag may still point to an older version.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.29
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.30
 geniustasker auth login --environment production --context tasker-beta
 geniustasker whoami --environment production --context tasker-beta --json
 geniustasker capabilities --environment production --context tasker-beta --json
@@ -61,7 +61,7 @@ See [updates and managed installations](docs/CLI.md#updates).
 
 ## Connect your AI assistant
 
-For a stdio MCP host, use this after signing in:
+After signing in, use this configuration for a stdio host. Keep the npm alias in the command. It selects the pinned package even when the host runs inside the plugin folder. Run `geniustasker --version` to check a separate global CLI.
 
 ```json
 {
@@ -70,7 +70,9 @@ For a stdio MCP host, use this after signing in:
       "command": "npx",
       "args": [
         "-y",
-        "@pulsarinteractive/geniustasker@0.1.0-beta.29",
+        "--prefer-offline",
+        "--ignore-scripts",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30",
         "mcp",
         "--environment",
         "production",
