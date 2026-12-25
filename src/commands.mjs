@@ -8,14 +8,18 @@ import {
   validFeedbackMediaSession,
 } from './feedback.mjs';
 import { retryAt, requireRetryReady } from './recovery.mjs';
+import { validateCoachChange, validCoachReceipt } from './coach-settings.mjs';
 import { randomUUID, createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod/v4';
 import catalog from './command-catalog.mjs';
-import commandInputSchemas from './command-input-schemas.mjs';
+import commandInputSchemas, { ticketHelpSchemas } from './command-input-schemas.mjs';
+import { commandGuidance } from './command-guidance.mjs';
+import tools from '../remote/tool-catalog.json' with { type: 'json' };
 import { CredentialStore } from './store.mjs';
+import { validatePageSelection } from './knowledge.mjs';
 import { AgentError, fail, safeError } from './errors.mjs';
 
 export const operationIdSchema = z
@@ -77,15 +81,77 @@ const checked = (schema, value) => {
   return parsed.data;
 };
 const dataValidators = new Map();
+function dataValidator(kind) {
+  if (!dataValidators.has(kind)) {
+    dataValidators.set(kind, z.fromJSONSchema(commandInputSchemas[kind]));
+  }
+  return dataValidators.get(kind);
+}
 function validateCommandData(kind, data) {
-  const schema = commandInputSchemas[kind];
-  if (!schema) {
+  if (
+    (kind === 'memory.create' || kind === 'memory.update') &&
+    data.kind !== undefined &&
+    data.kind !== 'library'
+  ) {
+    fail('invalid_arguments', 'Choose a Documentation space.');
+  }
+  if (kind === 'memory.page.create' || kind === 'memory.page.update') {
+    validatePageSelection(data);
+  }
+  if (kind === 'question.create') {
+    const people = checked(z.array(z.string().min(1)).min(1).max(50), data.eligibleUsers);
+    if (new Set(people).size !== people.length) {
+      fail('invalid_arguments', 'Choose each recipient once.');
+    }
+    checked(z.string().trim().min(1), data.task);
+    checked(z.string().trim().min(3).max(200), data.question);
+    checked(
+      z.string().refine((value) => Number.isFinite(Date.parse(value))),
+      data.closesAt,
+    );
+    const format = checked(z.enum(['Text', 'YesNo', 'Choices']), data.answerKind ?? 'Choices');
+    if (format === 'Text' && data.anonymous === true) {
+      fail('invalid_arguments', 'Written answers identify the author.');
+    }
+    if (format === 'Choices') {
+      const options = checked(
+        z.array(z.string().trim().min(1).max(150)).min(2).max(12),
+        data.options,
+      );
+      if (new Set(options.map((v) => v.toLocaleLowerCase('en-US'))).size !== options.length) {
+        fail('invalid_arguments', 'Choose distinct options.');
+      }
+    } else if (
+      data.selection === 'Multiple' ||
+      (data.options !== undefined &&
+        data.options !== null &&
+        (!Array.isArray(data.options) || data.options.length))
+    ) {
+      fail('invalid_arguments', 'Only Choices supports custom options and multiple answers.');
+    }
+  }
+  if (kind === 'schedule.create' || kind === 'schedule.update') {
+    checked(z.number().int().min(1).max(10080).nullish(), data.occurrenceMinutes);
+  }
+  if (!commandInputSchemas[kind]) {
     return;
   }
-  if (!dataValidators.has(kind)) {
-    dataValidators.set(kind, z.fromJSONSchema(schema));
+  checked(dataValidator(kind), data);
+  if (['run.claim', 'run.checkpoint', 'run.finish'].includes(kind) && data.progress !== undefined) {
+    const { done, total, impact } = data.progress;
+    if (
+      done > total ||
+      (done === total) !== (data.state === 'Completed') ||
+      !impact.trim() ||
+      // eslint-disable-next-line no-control-regex -- The dashboard update is a single line of public text.
+      /[\u0000-\u001f\u007f]/u.test(impact)
+    ) {
+      fail(
+        'invalid_arguments',
+        'Report factual progress with a short update. Only a completed run can report all steps done.',
+      );
+    }
   }
-  checked(dataValidators.get(kind), data);
 }
 /** Validate the public envelope, generated data schema and resource scope. */
 export function validateCommand(value) {
@@ -137,13 +203,20 @@ export function validateCommand(value) {
   return command;
 }
 export const commandHelpSchema = z.object({ kind: z.enum(Object.keys(catalog.commands)) }).strict();
+const combinedGrants = new Map(
+  tools
+    .filter((tool) => tool.route === 'commands' && tool.scopes.length > 1)
+    .flatMap((tool) => tool.inputSchema.properties.kind.enum.map((kind) => [kind, tool.scopes])),
+);
 export function commandHelp(input) {
   const { kind } = checked(commandHelpSchema, input);
   const definition = catalog.commands[kind];
-  const schema = commandInputSchemas[kind];
+  const schema = commandInputSchemas[kind] ?? ticketHelpSchemas[kind];
   return {
     kind,
     ...definition,
+    guidance: commandGuidance(kind),
+    ...(combinedGrants.has(kind) ? { requiredPermissions: [...combinedGrants.get(kind)] } : {}),
     ...(schema
       ? {
           requiredFields: schema.required,
@@ -245,6 +318,12 @@ const receiptSchema = z
   .strict();
 
 const confirmationProtocols = {
+  coach_update: {
+    validate: validateCoachChange,
+    validReceipt: validCoachReceipt,
+    operationId: (input) => input.operationId,
+    path: '/api/agents/v1/coach/settings',
+  },
   feedback_submit: {
     validate: validateFeedbackCreate,
     validReceipt: validFeedbackReceipt,
@@ -276,12 +355,31 @@ export class CommandJournal {
     });
   }
   async prepare(draft) {
-    const input = validateCommand({
-      ...checked(draftSchema, draft),
+    const input = checked(draftSchema, draft);
+    // The run schema leaves patch open. Check new drafts against task.update
+    // without changing how previously saved, immutable operations are replayed.
+    if (
+      input.kind === 'run.patch' &&
+      (input.expectedRevision === null ||
+        !dataValidator('run.patch').safeParse(input.data).success ||
+        !dataValidator('task.update').safeParse(input.data.patch).success ||
+        !Object.keys(input.data.patch).length)
+    ) {
+      fail(
+        'invalid_arguments',
+        'Use the run revision for expectedRevision and the task revision for data.taskRevision. Include at least one valid task.update field in data.patch.',
+        {
+          execution: 'not_started',
+          remediation:
+            'Check run.patch and task.update with tasker_command_help or commands describe --kind KIND. Use Done for a verified task and Completed for run.finish.',
+        },
+      );
+    }
+    return this.prepareExact({
+      ...input,
       operationId: randomUUID(),
       issuedAt: Date.now(),
     });
-    return this.prepareExact(input);
   }
   /** Hosts already have stable event IDs/times. Preserve their exact command,
    * including an existing uncertain or confirmed journal, without sending it. */
@@ -334,6 +432,9 @@ export class CommandJournal {
   }
   async submitFeedback(value) {
     return this.#execute(value, 'feedback_submit');
+  }
+  async updateCoach(value) {
+    return this.#execute(value, 'coach_update');
   }
   async openFeedbackMedia(value) {
     return this.#execute(value, 'feedback_media_open');
@@ -513,7 +614,7 @@ export class CommandJournal {
       checkSavedCommand(row, input, identity, protocol);
       if (row?.state === 'confirmed') {
         if (typed && !typed.validReceipt(row.receipt, input)) {
-          fail('invalid_response', 'Invalid saved feedback receipt.');
+          fail('invalid_response', 'Invalid saved operation receipt.');
         }
         return { source: 'local_receipt', receipt: row.receipt };
       }
@@ -555,10 +656,27 @@ export class CommandJournal {
         return { source: 'server', receipt };
       } catch (error) {
         const safe = safeError(error);
+        let remediation = safe.remediation;
+        if (
+          protocol === 'coach_update' &&
+          ['coach_settings_changed', 'revision_conflict'].includes(safe.code)
+        ) {
+          remediation =
+            'Reread personal Coach settings and reconcile the requested change before preparing a new operation.';
+        } else if (input.kind === 'task.follow' && safe.code === 'revision_conflict') {
+          remediation =
+            'Reread following. Stop if it already matches, except for an explicit opt-out on reassignment. A false value alone cannot confirm it. Check any prior receipt. Use the latest revision only if the request still applies.';
+        } else if (input.kind === 'task.follow' && safe.code === 'idempotency_mismatch') {
+          remediation =
+            'Stop. Check the original receipt in the original session on the same connection and profile. Do not send a new operation or switch assistants.';
+        } else if (input.kind === 'task.follow' && safe.code === 'agent_permission_denied') {
+          remediation =
+            'Check tasks:read and tasks:follow for this project on the connection and active profile. Leave the ticket and account settings unchanged.';
+        }
         const result = new AgentError(safe.code, safe.message, {
           status: safe.status,
           retryable: safe.retryable,
-          remediation: safe.remediation,
+          remediation,
           execution: 'unknown',
           ...safe.details,
           operationId,

@@ -2,7 +2,6 @@ import * as z from 'zod/v4';
 import { posix } from 'node:path';
 import { DocumentationStore, DocumentationDownloads, digest } from './documentation-store.mjs';
 import { readMemoryTree, readMemoryMarkdown } from './documentation.mjs';
-import { exportGraph } from './documentation-graph.mjs';
 import { AgentError, fail } from './errors.mjs';
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
@@ -10,11 +9,9 @@ const sourceSchema = z
   .object({
     scope: z.string().regex(/^memory:[a-zA-Z0-9_-]{1,128}$/),
     parentId: id.optional(),
-    pages: z.boolean().default(true),
-    graph: z.boolean().default(false),
+    pages: z.literal(true).default(true),
   })
-  .strict()
-  .refine((source) => source.pages || source.graph, { message: 'Select pages or Graph.' });
+  .strict();
 export const documentationConfigurationSchema = z
   .object({
     formatVersion: z.literal(1),
@@ -78,9 +75,6 @@ const extension = (type) =>
   })[type] ?? 'bin';
 
 async function collectPages(client, source, first, previous) {
-  if (!source.pages) {
-    return {};
-  }
   const old = previous?.pages ?? {},
     pages = Object.create(null);
   if (first.notModified) {
@@ -275,9 +269,33 @@ export async function syncDocumentation(client, input) {
         'Use a separate destination for another account or environment.',
       );
     }
+    // A managed directory is replaced atomically. Never drop an old export
+    // containing more than pages, even if a different selection is supplied.
+    const saved = before?.configuration;
+    if (
+      before &&
+      (!Array.isArray(saved?.sources) ||
+        saved.sources.some((source) => !source || source.graph || source.pages === false) ||
+        before.sources.some((state) => !state || state.graph))
+    ) {
+      fail(
+        'documentation_snapshot_preserved',
+        'This export contains other data. Keep it intact and sync pages to a new directory.',
+      );
+    }
     const configuration = parse(
       documentationConfigurationSchema,
-      options.configuration ?? before?.configuration,
+      options.configuration ??
+        (saved && {
+          ...saved,
+          sources: saved.sources.map((source) => {
+            const selected = { ...source };
+            if (selected.graph === false) {
+              delete selected.graph;
+            }
+            return selected;
+          }),
+        }),
     );
     const downloads = new DocumentationDownloads(
       client.store?.directory,
@@ -300,11 +318,7 @@ export async function syncDocumentation(client, input) {
         tree = await readMemoryTree(client, {
           scope: source.scope,
           parentId: source.parentId,
-          ifNoneMatch:
-            source.pages &&
-            before?.configuration.sources.find((old) => old.scope === source.scope)?.pages === false
-              ? undefined
-              : previous?.etag,
+          ifNoneMatch: previous?.etag,
         });
       } catch (error) {
         if (!denied(error)) {
@@ -411,7 +425,6 @@ export async function syncDocumentation(client, input) {
         progress.preparedPages++;
       }
       progress.phase = 'resources';
-      await exportGraph(client, store, source, tree, previous, state, assets, downloads);
       for (const asset of assets) {
         await ensureAsset(asset);
       }
@@ -427,9 +440,6 @@ export async function syncDocumentation(client, input) {
         index.push(
           `- [${escape(page.title)}](${paths[page.id].slice(source.scope.replace(':', '-').length + 1)}) · ${escape(page.kind)}`,
         );
-      }
-      if (source.graph) {
-        index.push('- [Graph](graph.md) · [Structured Graph](graph.json)');
       }
       index.push(
         '',

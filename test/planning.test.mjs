@@ -31,8 +31,15 @@ test('project creation uses explicit scope identity and a new permission', () =>
 });
 
 test('planning guides and exact command boundaries cover lifecycle operations', () => {
-  assert.ok(workflow({ topic: 'planning' }).steps.some((step) => step.includes('carryToSprint')));
-  for (const prefix of ['sprint', 'workflow', 'schedule', 'document', 'folder']) {
+  const steps = workflow({ topic: 'planning' }).steps;
+  assert.ok(steps.some((step) => step.includes('ticket.plan')));
+  assert.ok(steps.every((step) => !/\bsprint\b|\bworkflow\.(create|update|delete)/i.test(step)));
+  for (const kind of Object.keys(catalog.commands)) {
+    assert.doesNotMatch(kind, /^(sprint|workflow)\./);
+  }
+  assert.deepEqual(catalog.commands['project.features'].fields, ['hierarchy', 'timeZone']);
+  assert.ok(!catalog.commands['ticket.create'].fields.includes('placement'));
+  for (const prefix of ['schedule', 'document', 'folder']) {
     for (const op of ['create', 'update', 'delete']) {
       const kind = `${prefix}.${op}`,
         definition = catalog.commands[kind];

@@ -36,6 +36,32 @@ const receipt = (input) => ({
   affectedCollections: ['agentRuns'],
 });
 
+test('run events carry explicit dashboard progress only when supplied and internally consistent', () => {
+  const progress = { done: 2, total: 5, impact: 'Checked two layouts' };
+  const shared = { ...event(), progress };
+  assert.deepEqual(runEventCommand(shared).data.progress, progress);
+  assert.deepEqual(runEventCommand({ ...event('started'), progress }).data.progress, progress);
+  assert.equal('progress' in runEventCommand(event()).data, false);
+  for (const patch of [
+    { done: 6 },
+    { done: 2.5 },
+    { total: 0 },
+    { done: 5 },
+    { impact: ' ' },
+    { impact: 'a'.repeat(161) },
+    { impact: 'line\ntwo' },
+    { privateLog: 'raw text' },
+  ]) {
+    assert.throws(() => runEventCommand({ ...shared, progress: { ...progress, ...patch } }));
+  }
+  assert.throws(() => runEventCommand({ ...event('finished'), progress }));
+  const completed = { ...progress, done: 5 };
+  assert.deepEqual(
+    runEventCommand({ ...event('finished'), progress: completed }).data.progress,
+    completed,
+  );
+});
+
 test('host events map to generated run schemas and process exit can only request review', async () => {
   const expected = {
     started: ['run.claim', undefined],

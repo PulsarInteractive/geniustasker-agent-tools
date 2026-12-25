@@ -4,31 +4,39 @@ Choose either direct MCP configuration or the plugin bundle, to avoid registerin
 the same server twice. Authenticate once per chosen local context. Permissions
 are selected in the browser and enforced by the service on every request.
 
+For ChatGPT and Claude, [start with the connected project](FIRST_MISSION.md)
+for related planning and progress questions. Ask for the last verified result
+and next action. The agent checks the current ticket and relevant Documentation.
+You choose what to save, which source to use or when to work outside GeniusTasker.
+
+## ChatGPT on the web
+
+Use the [hosted connection](CHATGPT.md) and its read-only first check. ChatGPT gets the tools and instructions from the running server over OAuth. Installing a local CLI, updating an npm tag or copying a skill does not update that connection.
+
 ## Choose the environment
 
-The beta CLI and shipped plugin/MCP examples default to development. Production
-access is enabled for admitted accounts and uses the same data as TestFlight.
-For production, use a separate context and include `--environment production`
-in both login and the MCP server arguments. Context names do not select an
-environment; existing development sessions stay separate. Never switch an
-environment or replace a connection just to get around an access refusal.
+TestFlight, the bundled plugin and the public MCP examples use production with the `tasker-beta` context. A bare beta CLI command defaults to development. Keep the same environment and context on login, every account command and the MCP server. A context name alone cannot select an environment. A development session stays in development. Never change accounts or environments to get around a refusal.
 
 For example, to connect a production context to a direct Codex MCP server:
 
 ```sh
-npx -y @pulsarinteractive/geniustasker@0.1.0-beta.20 auth login --environment production --context tasker-beta
-codex mcp add geniustasker-production -- npx -y @pulsarinteractive/geniustasker@0.1.0-beta.20 mcp --environment production --context tasker-beta
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 auth login --environment production --context tasker-beta
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 whoami --environment production --context tasker-beta --json
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 capabilities --environment production --context tasker-beta --json
+codex mcp add geniustasker-production -- npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 mcp --environment production --context tasker-beta
 ```
 
-Use either this configuration or the development example below for the intended
-account. If intentionally keeping both, name them distinctly and verify identity
-before working. Adding the production example does not retarget a bundled plugin.
+If you use the bundled plugin, run only the first three commands. Check the account and active profile before working. Confirm the relevant collections, commands and feature flags in `capabilities`. If the service returns `agents_not_enabled`, agent access still needs to be enabled for that account.
 
-## Codex: direct MCP
+## Development with Codex
+
+Use these commands only for an app connected to development.
 
 ```sh
-npx -y @pulsarinteractive/geniustasker@0.1.0-beta.20 auth login --context work
-codex mcp add geniustasker -- npx -y @pulsarinteractive/geniustasker@0.1.0-beta.20 mcp --context work
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 auth login --environment development --context tasker-dev
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 whoami --environment development --context tasker-dev --json
+npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 capabilities --environment development --context tasker-dev --json
+codex mcp add geniustasker-development -- npx -y @pulsarinteractive/geniustasker@0.1.0-beta.29 mcp --environment development --context tasker-dev
 ```
 
 Restart the host as needed, then inspect its MCP list. Ask the agent to read its
@@ -57,11 +65,7 @@ without skills, and skills can use the CLI when an MCP host is not configured.
 ## Portable plugin bundle
 
 The root `plugin.json` and `mcp.json` follow Agent Plugins 1.0.0. The bundled MCP
-runs locally over stdio and pins a published npm version. Node and npm must be
-available in the execution environment. Authenticate the `work` context first.
-Its shipped arguments target development; for production, use a host-supported
-configuration override or the explicit direct MCP configuration above. Do not
-assume that a production login changes the plugin's environment.
+runs locally over stdio. It requires Node.js and npm. Check that the pinned version is available on npm and authenticate with `--environment production --context tasker-beta` first. Earlier plugins may target development. Check the actual server arguments before deciding which account to use. Never copy credentials between contexts.
 
 The repository also has `.agents/plugins/marketplace.json` for local distribution:
 
@@ -77,7 +81,7 @@ separately in the release notes and must not be inferred from those tests.
 ## Revoke
 
 ```sh
-geniustasker auth logout --context work
+geniustasker auth logout --environment production --context tasker-beta
 ```
 
 This revokes the server session before removing its credentials. A failed revoke

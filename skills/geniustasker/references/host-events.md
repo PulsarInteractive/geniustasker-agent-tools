@@ -10,6 +10,19 @@ Ordinary account permissions, project agent contributions, quotas, leases and
 run/task revisions still apply. The host must retain the current run identity and
 confirmed revision; each event is one normal command, not a batch or bypass.
 
+## Share measured steps
+
+When the connected service accepts `progress` on a run command, you can include
+an update with the event. Use a known list of steps and a count you can verify.
+For example, the sample below starts a recovery check with three steps.
+
+Use whole numbers. The total must be positive. Only a `finished` event may
+report every step done, and its counts must match if supplied. Keep the impact
+to one short line of up to 160 characters suitable for the dashboard. Leave out
+private logs, names and credentials. If the total is unknown, omit the field.
+Only the latest update supplies these counts. Never estimate from elapsed
+time, token use or the number of checkpoints.
+
 ## Map facts to the right event
 
 | Actual host event                                       | Event `type`     | Command and state              |
@@ -37,8 +50,8 @@ implementation. Multiple task InProgress states require actual concurrent work.
 If the host knows work was interrupted, retain its reason and resumption point;
 these events do not themselves pause or resume the task. Discover the separate
 [run.pause/run.resume commands](../../../docs/TASK_PAUSES.md) before use, retaining
-current run/task revisions and an exact operation. Client beta.15 supports them;
-check connected-service capabilities before use. Never patch status to enter or leave Paused, or reset started work to
+current run and task revisions and the exact operation. Check the commands
+advertised by the connected service.
 New. An expired lease or silence alone is not an observed interruption.
 
 ## Save the event before sending
@@ -65,15 +78,19 @@ event's UUID. Starting uses a null run revision and the current task revision.
   "task": "TASK_ID_FROM_CURRENT_READ",
   "taskRevision": "7",
   "summary": "Starting the authorized recovery check.",
+  "progress": { "done": 0, "total": 3, "impact": "Starting recovery checks" },
   "leaseSeconds": 300
 }
 ```
 
+This example uses development. Keep the original environment and context
+for the event, inspection and any retry.
+
 ```sh
-geniustasker runs event --file started.json --prepare --context work --json
-geniustasker runs event --file started.json --context work --json
-geniustasker commands inspect --operation EVENT_UUID --context work --json
-geniustasker commands retry --operation EVENT_UUID --context work --json
+geniustasker runs event --file started.json --prepare --environment development --context tasker-dev --json
+geniustasker runs event --file started.json --environment development --context tasker-dev --json
+geniustasker commands inspect --operation EVENT_UUID --environment development --context tasker-dev --json
+geniustasker commands retry --operation EVENT_UUID --environment development --context tasker-dev --json
 ```
 
 `--prepare` persists the exact command locally and sends no API request. Repeating

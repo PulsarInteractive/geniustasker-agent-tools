@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchMemory, exploreGraph, resolveMemory } from '../src/knowledge.mjs';
+import { searchMemory, resolveMemory } from '../src/knowledge.mjs';
 
 test('search keeps its page cursor and does not silently read the whole corpus', async () => {
   const calls = [];
@@ -26,29 +26,24 @@ test('search keeps its page cursor and does not silently read the whole corpus',
   assert.equal(calls.length, 1);
 });
 
-test('Graph validates scope and bounded neighborhood without accepting dangling edges', async () => {
-  const input = { scope: 'memory:one', center: 'owl', depth: 2 };
-  let result = {
-    scope: 'memory:one',
-    mode: 'graph',
-    nodes: [{ id: 'owl' }, { id: 'story' }],
-    edges: [{ data: { source: 'owl', target: 'story' } }],
-    truncated: true,
-  };
-  const calls = [],
-    client = {
-      get: async (resource, query) => {
-        calls.push({ resource, query });
-        return result;
-      },
+test('search rejects an unsupported mode or neighborhood before reading, and refuses mismatched responses', async () => {
+  const input = { scope: 'memory:one', query: 'owl' };
+  const noRead = { get: () => assert.fail('search must not contact the service') };
+  for (const stale of [{ mode: 'graph' }, { center: 'owl' }, { depth: 1 }]) {
+    await assert.rejects(searchMemory(noRead, { ...input, ...stale }), {
+      code: 'invalid_arguments',
+    });
+  }
+  for (const invalid of [
+    { mode: 'graph' },
+    { scope: 'memory:other' },
+    { items: Array(26).fill({}) },
+  ]) {
+    const client = {
+      get: async () => ({ scope: input.scope, mode: 'search', items: [], ...invalid }),
     };
-  assert.equal((await exploreGraph(client, input)).truncated, true);
-  assert.equal(calls[0].query.mode, 'graph');
-  await assert.rejects(exploreGraph(client, { ...input, depth: 4 }), { code: 'invalid_arguments' });
-  result = { ...result, scope: 'memory:other' };
-  await assert.rejects(exploreGraph(client, input), { code: 'invalid_response' });
-  result = { ...result, scope: 'memory:one', nodes: [{ id: 'owl' }] };
-  await assert.rejects(exploreGraph(client, input), { code: 'invalid_response' });
+    await assert.rejects(searchMemory(client, input), { code: 'invalid_response' });
+  }
 });
 
 test('reference resolution never reuses a revoked response or returns leaked unavailable content', async () => {

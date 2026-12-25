@@ -30,9 +30,9 @@ accounts. Supply the title and observed description in a local JSON draft:
 ```
 
 ```sh
-geniustasker feedback capabilities --environment production --context work --json
-geniustasker feedback prepare --file draft.json --environment production --context work --json
-geniustasker feedback submit --file command.json --environment production --context work --json
+geniustasker feedback capabilities --environment production --context tasker-beta --json
+geniustasker feedback prepare --file draft.json --environment production --context tasker-beta --json
+geniustasker feedback submit --file command.json --environment production --context tasker-beta --json
 ```
 
 Save the exact `data.command` returned by prepare as `command.json`. Preparation

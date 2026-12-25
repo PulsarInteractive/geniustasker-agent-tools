@@ -1,4 +1,4 @@
 interface:
-  display_name: 'GeniusTasker Documentation'
+  display_name: 'GeniusTasker Repository Sync'
   short_description: 'Keep selected product knowledge in repository Markdown'
-  default_prompt: 'Use $geniustasker-documentation for the selected GeniusTasker knowledge workflow.'
+  default_prompt: 'Use $geniustasker-documentation to check the selected repository mirror’s freshness. Report differences before changing any files.'

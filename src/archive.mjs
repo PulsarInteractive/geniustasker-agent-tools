@@ -25,7 +25,6 @@ export function archiveQuery(input) {
     archivedUntil,
     sort = 'Newest',
     sharedFilterId = null,
-    column = null,
     continuation = null,
   } = parsed.data;
   if (archivedFrom && archivedUntil && Date.parse(archivedFrom) > Date.parse(archivedUntil)) {
@@ -42,14 +41,11 @@ export function archiveQuery(input) {
       assignees,
       statuses,
       priorities: [],
-      sprints: [],
       epics: [],
-      placement: null,
       blocked: null,
     },
     sort,
     sharedFilterId,
-    column,
     continuation,
     archive: true,
     ...(importance ? { importance } : {}),

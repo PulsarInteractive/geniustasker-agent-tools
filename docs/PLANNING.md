@@ -4,6 +4,72 @@ Use `geniustasker workflow show --topic planning --json` or `tasker_workflow`
 with `topic: planning` for the same guide in CLI, local MCP and ChatGPT.
 Inspect `capabilities` and the current record before preparing a command.
 
+For a plan proposal, follow [the existing project](FIRST_MISSION.md) first.
+Read the relevant tickets and Documentation. Reuse matching ticket IDs
+in the proposal and mark new items as proposed. When you authorize recording
+the plan, check for duplicates again and create only the missing deliverables.
+
+## Find an existing outcome first
+
+If a search for `L'invitation` misses `L’invitation`, try `invitation` within
+the same project. A query like `2026` can select ticket number 2026 instead
+of a title. Use a distinctive word, or read a bounded set of active tickets
+and compare their actual titles and outcomes. Keep filters fixed through the
+cursor sequence. An interrupted or inconclusive result cannot establish that
+a ticket is missing. Resolve ambiguity before proposing a new record.
+
+## Change the rich description of a ticket
+
+Ask which ticket and section to change if either is unclear. A ticket's
+short summary, rich description, project documents and Documentation
+pages are different records.
+
+1. Check the selected project, `tasks:read`, the editable command
+   `ticket.brief.save`, `tasks:write` and the current person's rights.
+   Read the ticket and its `documents` with that exact `taskId`. Follow
+   the cursor if needed. An incomplete read cannot establish that the
+   ticket has no rich description.
+2. Keep the current project epoch, the task ID and the task revision.
+   Target the **document ID** with its own `expectedRevision`. For a
+   confirmed first brief choose one new UUID and a null document
+   revision. Check the current `tasker_command_help` for this kind.
+3. Put the ticket ID in `data.task`, its revision string in
+   `data.taskRevision` and the entire edited Quill Delta as serialized
+   JSON in `data.content`. Keep unrelated text, attributes, checklist
+   sections and existing inline media intact. If the read is incomplete,
+   stop. Never replace the rich document with a plain text summary.
+4. Prepare one command. In ChatGPT send the returned command unchanged
+   through `tasker_edit_tasks`. With a local journal send the prepared
+   operation once using its operation ID. Read back the same ticket
+   document before reporting success.
+5. On a conflict, reread both records before applying the intended change.
+   If a run owns the ticket, wait for an explicit handoff or the end of
+   that run. Never end a run or restore an archived ticket as a side effect.
+
+Use `task.update` for the short summary. Use `document.update` for a project
+document and `memory.page.update` for a Documentation page.
+
+## Ticket hierarchy and prerequisites
+
+1. Discover the intended project by name and ID. Read its planning features,
+   existing tickets, due dates and dependencies. Reuse existing work before creating
+   a parallel plan. Use only features and commands advertised for this project.
+2. With hierarchy enabled in Details, group distinct outcomes under an Epic. Create each
+   deliverable as a Ticket with the Epic's ID in `parent`. For a separately
+   verifiable part, create a Subtask with its Ticket's ID in `parent`. For example,
+   “Release the wiki” → “Publish spell pages” → “Verify the preview on iPad”.
+   Use a checklist for steps that share the same owner and acceptance decision.
+3. Use `ticket.create` with the advertised `kind` and `parent` fields for hierarchy.
+   In Basic use `kind: Ticket` and omit `parent` and `planning`.
+   Read back the saved IDs and parent links at every level. Set a deadline
+   only if the task has an agreed due date.
+4. Add an explicit prerequisite when one ticket needs another ticket's result.
+   In projects where children gate completion, the parent already waits for each
+   child. A child that waits for its parent creates a cycle. The same is true
+   across intermediate tickets. On a cycle rejection, reread the current parent,
+   children and prerequisites on both ends. Correct the specific proposed link
+   and verify the saved task links. Keep the existing tickets and their progress.
+
 ## Progress and effort
 
 Use the task's actual progress: `New` means not yet started, `InProgress` means
@@ -27,9 +93,8 @@ tasks because their reports or lease are stale.
 For a known pause or interruption of work you control, preserve descriptions,
 comments and verified results, and record a useful reason plus the concrete
 point at which work should resume. Read [explicit pause/resume](TASK_PAUSES.md)
-and discover `task.pause/resume` or the live run equivalents before use. Client
-beta.15 supports these commands; the service must advertise them. If it does
-not, retain an authorized note and explain the missing transition.
+and discover `task.pause/resume` or the live run equivalents before use.
+If your connection lacks those commands, keep an authorized note and explain the missing transition.
 Use dedicated commands to pause/resume; never patch status or relabel started
 work as New or Done. Resume explicitly only for actual execution. A manual lock
 requires an actual obstacle, not merely switching to another work item.
@@ -60,9 +125,8 @@ proposed or authorized revision. Do not silently replace another person's
 estimate with elapsed agent time or a faster model's runtime.
 
 Current client schemas accept finite estimates from `0.1` through `60`, including
-optional protocol-step estimates. Installed beta.13 and older services may not
-support those additions. Inspect current
-command help and capabilities before sending them. An older deployment can
+optional protocol-step estimates. Inspect current command help and
+capabilities before sending them. An older deployment can
 reject the new field or values below `0.25`; explain the limitation and retain
 the intended estimate rather than rounding it or changing transports to bypass
 validation. Task create/update help includes generated field
@@ -73,23 +137,22 @@ For a blocked task or an authorized manual lock, read
 [task locks and current availability](TASK_LOCKS.md). Locked is an effective
 availability state, independent of canonical progress and a known pause.
 
-| Operation          | Commands                                                       | Required access                                                                            |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| New project        | `project.create`                                               | `projects:write`, all-resources consent including future projects, available account quota |
-| Project settings   | `project.update`, `project.features`                           | `projects:write`, native project administration                                            |
-| Agent instructions | `project.configureInstructions`                                | `projects:write`, actual project owner, agent contributions already enabled                |
-| Sprint lifecycle   | `sprint.create/update/start/complete/delete`                   | `tasks:write`, native sprint management                                                    |
-| Workflow stages    | `workflow.create/update/delete`                                | `tasks:write`, native project administration                                               |
-| Recurring tasks    | `schedule.create/update/delete`                                | `tasks:write`, native schedule rights                                                      |
-| Project documents  | `document.create/update/delete`, `folder.create/update/delete` | `tasks:write`, native content rights                                                       |
-| Memory folders     | `memory.page.create/update/delete` with `directory: true`      | `memory:write`, Memory content rights                                                      |
+| Operation             | Commands                                                       | Required access                                                                                       |
+| --------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| New project           | `project.create`                                               | `projects:write`, all-resources consent including future projects, available account quota            |
+| Project settings      | `project.update`, `project.features`                           | `projects:write`, native project administration                                                       |
+| Agent instructions    | `project.configureInstructions`                                | `projects:write`, actual project owner, agent contributions already enabled                           |
+| Recurring tasks       | `schedule.create/update/delete`                                | `tasks:write`, native schedule rights                                                                 |
+| Project documents     | `document.create/update/delete`, `folder.create/update/delete` | `tasks:write`, native content rights                                                                  |
+| Documentation folders | `memory.page.create/update` with `directory: true`             | `memory:write`, Documentation content rights. Retire only non-folder notes with `memory.page.delete`. |
 
 Existing credentials retain their original permissions. Reconnect and approve
 `projects:write` to use project administration. A grant restricted to selected
 existing projects cannot create another project. A new project created through
 the connector has agent contributions enabled; an existing project's opt-out
-remains controlled by a human administrator. Membership and consent changes
-are not delegated commands.
+remains controlled by a human administrator. Use the separate
+[MCP invitation tools](COLLABORATION.md) for an explicitly authorized invite
+or response. Manage roles, access rules and agent consent in the app.
 
 ## Create and configure a project
 
@@ -120,36 +183,32 @@ This source addition is pending release/deployment: older clients reject this
 command. If unavailable, explain the gap and keep the prepared text rather than
 using private account APIs or disguising it as an ordinary project update.
 
-`project.features` replaces the planning configuration. Read the project first
-and map these fields; preserve values unrelated to the user's request:
+Before calling `project.features`, read the current project and preserve
+unrelated values. Send the boolean `hierarchy` from `hierarchyEnabled` and
+the IANA `timeZone` from `projectTimeZone` (for example `Europe/Brussels`).
+Only a Details project can enable hierarchy. Check the saved revision after
+changing these settings. Existing tickets retain their own due dates.
 
-| Read field           | Command field     |
-| -------------------- | ----------------- |
-| `backlogEnabled`     | `backlog`         |
-| `sprintsEnabled`     | `sprints`         |
-| `hierarchyEnabled`   | `hierarchy`       |
-| `workflowsEnabled`   | `workflows`       |
-| `votesEnabled`       | `votes`           |
-| `gitHubEnabled`      | `gitHub`          |
-| `useSprintDeadlines` | `sprintDeadlines` |
-| `projectTimeZone`    | `timeZone`        |
+For an assignment, read the approved project member’s `userId`. Never copy
+the membership row ID. In Basic and Details, pass that `userId` in `owner` on
+`task.create` or `task.update`. Use a new ID and null `expectedRevision` on
+creation or the ticket ID and current revision on update. For a rich brief in
+Basic, use `ticket.create` with kind `Ticket` and omit `parent` and `planning`.
+Read back the saved owner and revision before any requested reassignment.
 
-The seven switches are required booleans. Use an IANA time zone, such as
-`Europe/Brussels`. Enabling workflows creates the initial stages if none exist.
-Sprints require a Details project. Active sprints prevent disabling sprints.
+Only Details projects support `ticket.plan`. Use the current project revision
+and numeric `expectedVersion` for each changed ticket. For an assignment
+pair `changeOwner: true` with `owner` in that ticket’s change. In Details
+`ticket.create` can set those two fields in `planning`.
+Read back the owner, parent, status and priority for each affected ticket.
+On a conflict, refresh all affected records before deciding what still applies.
 
-## Sprint and workflow rules
+## Deadlines and dependencies
 
-Sprint creation/editing uses `name`, `goal`, `start` and `end`; dates are ISO
-instants with an offset and end must follow start by at most 180 days. Only one
-sprint can be active. Completing a sprint preserves its history and carries
-unfinished work to `carryToSprint`, or to backlog when that value is null.
-Completed sprints are immutable; deletion is limited to planned sprints.
-
-Workflow creation/editing uses `name`, `category` (`New`, `InProgress`, `Done`)
-and integer `order`. Deleting an occupied stage requires `replacement`, the ID
-of another stage. The final stage of each category cannot be deleted. Task
-status changes caused by stage edits are part of the same server transaction.
+An enabled task deadline supplies its due date. A weekly schedule creates
+dated occurrences in the schedule’s time zone. Preserve the recurring rule
+when the user wants to change only one occurrence. A parent waits for its
+unfinished children. Verify prerequisite links before changing the hierarchy.
 
 ## Recurrences and documents
 
@@ -160,7 +219,7 @@ the user. Do not write scheduler state (`disabled`, `nextCheck`, `lastCreation`)
 Deleting a recurrence preserves previously generated tasks.
 
 Project folders use `name` and `parent`; project documents use `title`, `content`
-and `folder`. They are separate from Memory pages. Memory folders use the
+and `folder`. They are separate from Documentation pages. Documentation folders use the
 existing page command with `directory: true`, `path` and `parentId`; documents
 keep stable page and block IDs. Folder cycles are rejected by the server.
 
@@ -177,8 +236,8 @@ existing human-controlled agent opt-in.
 
 ```sh
 geniustasker workflow show --topic intents --json
-geniustasker intents read --scope project:PROJECT_ID --json
-geniustasker intents preview --file preview.json --json
+geniustasker intents read --scope project:PROJECT_ID --json --environment development --context tasker-dev
+geniustasker intents preview --file preview.json --json --environment development --context tasker-dev
 geniustasker commands describe --kind intent.change --json
 ```
 
@@ -216,4 +275,4 @@ status, importance, XP or agent execution claims. Reassignment, deletion and
 access changes make affected instructions stale. They belong only to the
 connected owner; another collaborator's instructions are not exposed.
 
-A project or an entire Memory can be removed only through the owner interface. Agents can edit or delete a single authorized Memory page with its current revision. Never emulate removal of a whole space by processing its children.
+A project or an entire space can be removed only through the owner interface. Agents can edit or delete a single authorized Documentation page with its current revision. Never emulate removal of a whole space by processing its children.

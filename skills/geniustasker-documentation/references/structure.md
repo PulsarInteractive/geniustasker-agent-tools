@@ -23,7 +23,6 @@ provenance instead of presenting an imported screenshot as implementation proof.
 Use inherited content roles for restricted branches. A folder name or a local
 export setting does not establish access control.
 
-Reuse one resource ID across related pages and node thumbnails. Compare existing
-and proposed media before uploading. Typed Graph relations connect concepts
-across products; resolve borrowed Memory under its own permissions. Do not make
-projects mandatory owners of Memory or Graph content.
+Reuse an authorized asset ID across related pages. Compare existing and
+proposed media before uploading. Resolve each linked document under its own
+permissions. A space can serve more than one project.

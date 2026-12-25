@@ -227,6 +227,7 @@ export default {
     "memory.create": {
       "create": true,
       "fields": [
+        "logoAssetId",
         "contentRoles",
         "title",
         "productKey",
@@ -238,84 +239,6 @@ export default {
       "module": "Memory/$",
       "permission": "memory:write"
     },
-    "memory.edge.create": {
-      "create": true,
-      "fields": [
-        "source",
-        "target",
-        "relation",
-        "label",
-        "note",
-        "certainty",
-        "references",
-        "provenance"
-      ],
-      "module": "Memory/MemoryEdge",
-      "permission": "memory:write"
-    },
-    "memory.edge.delete": {
-      "delete": true,
-      "fields": [],
-      "module": "Memory/MemoryEdge",
-      "permission": "memory:write"
-    },
-    "memory.edge.update": {
-      "fields": [
-        "source",
-        "target",
-        "relation",
-        "label",
-        "note",
-        "certainty",
-        "references",
-        "provenance"
-      ],
-      "module": "Memory/MemoryEdge",
-      "permission": "memory:write"
-    },
-    "memory.node.create": {
-      "create": true,
-      "fields": [
-        "imageAssetId",
-        "detailLevel",
-        "title",
-        "summary",
-        "text",
-        "kind",
-        "authority",
-        "certainty",
-        "tags",
-        "references",
-        "sourceId",
-        "provenance"
-      ],
-      "module": "Memory/MemoryNode",
-      "permission": "memory:write"
-    },
-    "memory.node.delete": {
-      "delete": true,
-      "fields": [],
-      "module": "Memory/MemoryNode",
-      "permission": "memory:write"
-    },
-    "memory.node.update": {
-      "fields": [
-        "imageAssetId",
-        "detailLevel",
-        "title",
-        "summary",
-        "text",
-        "kind",
-        "authority",
-        "certainty",
-        "tags",
-        "references",
-        "sourceId",
-        "provenance"
-      ],
-      "module": "Memory/MemoryNode",
-      "permission": "memory:write"
-    },
     "memory.page.create": {
       "create": true,
       "fields": [
@@ -325,6 +248,9 @@ export default {
         "title",
         "path",
         "summary",
+        "agentInstructions",
+        "headerAssetId",
+        "headerAlt",
         "blocks",
         "tags",
         "provenance",
@@ -377,7 +303,11 @@ export default {
         "title",
         "path",
         "summary",
+        "agentInstructions",
+        "headerAssetId",
+        "headerAlt",
         "blocks",
+        "componentRemovalIds",
         "tags",
         "provenance",
         "sourceId",
@@ -395,6 +325,7 @@ export default {
     },
     "memory.update": {
       "fields": [
+        "logoAssetId",
         "contentRoles",
         "title",
         "productKey",
@@ -532,13 +463,7 @@ export default {
     "project.features": {
       "action": "features",
       "fields": [
-        "backlog",
-        "sprints",
         "hierarchy",
-        "workflows",
-        "votes",
-        "gitHub",
-        "sprintDeadlines",
         "timeZone"
       ],
       "module": "Project/$",
@@ -599,7 +524,7 @@ export default {
     },
     "question.close": {
       "fields": [],
-      "module": "Project/ProjectVote",
+      "module": "Project/ProjectQuestion",
       "permission": "questions:write"
     },
     "question.create": {
@@ -615,7 +540,7 @@ export default {
         "eligibleUsers",
         "closesAt"
       ],
-      "module": "$private/VoteDraft",
+      "module": "Project/ProjectQuestion",
       "permission": "questions:write"
     },
     "run.checklist": {
@@ -635,6 +560,7 @@ export default {
       "fields": [
         "state",
         "summary",
+        "progress",
         "nextSteps",
         "evidence",
         "leaseSeconds"
@@ -650,6 +576,7 @@ export default {
         "task",
         "taskRevision",
         "summary",
+        "progress",
         "leaseSeconds"
       ],
       "inputSchema": "GeniusTasker.Runs.Claim",
@@ -661,6 +588,7 @@ export default {
       "fields": [
         "state",
         "summary",
+        "progress",
         "nextSteps",
         "evidence"
       ],
@@ -734,7 +662,7 @@ export default {
         "workflowId",
         "workflowOrder",
         "workflowDependencies",
-        "estimateDays",
+        "occurrenceMinutes",
         "autoArchive",
         "autoArchiveDays",
         "autoArchiveHours",
@@ -768,7 +696,7 @@ export default {
         "workflowId",
         "workflowOrder",
         "workflowDependencies",
-        "estimateDays",
+        "occurrenceMinutes",
         "autoArchive",
         "autoArchiveDays",
         "autoArchiveHours",
@@ -778,49 +706,6 @@ export default {
         "keepMissedOccurrences"
       ],
       "module": "Project/ProjectScheduledTask",
-      "permission": "tasks:write"
-    },
-    "sprint.complete": {
-      "action": "complete",
-      "fields": [
-        "carryToSprint"
-      ],
-      "module": "Project/ProjectSprint",
-      "permission": "tasks:write"
-    },
-    "sprint.create": {
-      "action": "save",
-      "create": true,
-      "fields": [
-        "name",
-        "goal",
-        "start",
-        "end"
-      ],
-      "module": "Project/ProjectSprint",
-      "permission": "tasks:write"
-    },
-    "sprint.delete": {
-      "delete": true,
-      "fields": [],
-      "module": "Project/ProjectSprint",
-      "permission": "tasks:write"
-    },
-    "sprint.start": {
-      "action": "start",
-      "fields": [],
-      "module": "Project/ProjectSprint",
-      "permission": "tasks:write"
-    },
-    "sprint.update": {
-      "action": "save",
-      "fields": [
-        "name",
-        "goal",
-        "start",
-        "end"
-      ],
-      "module": "Project/ProjectSprint",
       "permission": "tasks:write"
     },
     "tag.create": {
@@ -856,6 +741,7 @@ export default {
     "task.create": {
       "create": true,
       "fields": [
+        "contentReferences",
         "title",
         "description",
         "importance",
@@ -884,6 +770,15 @@ export default {
       "fields": [],
       "module": "Project/ProjectTask",
       "permission": "tasks:delete"
+    },
+    "task.follow": {
+      "action": "follow",
+      "fields": [
+        "follow"
+      ],
+      "inputSchema": "GeniusTasker.AgentTasks.Follow",
+      "module": "Project/ProjectTask",
+      "permission": "tasks:follow"
     },
     "task.lock": {
       "action": "lockTask",
@@ -936,6 +831,7 @@ export default {
     },
     "task.update": {
       "fields": [
+        "contentReferences",
         "title",
         "description",
         "importance",
@@ -959,14 +855,23 @@ export default {
       "module": "Project/ProjectTask",
       "permission": "tasks:write"
     },
+    "ticket.brief.save": {
+      "fields": [
+        "task",
+        "taskRevision",
+        "content"
+      ],
+      "inputSchema": "GeniusTasker.Contracts.AgentTicketBrief",
+      "module": "Project/ProjectTaskDocument",
+      "permission": "tasks:write",
+      "upsert": true
+    },
     "ticket.create": {
       "create": true,
       "fields": [
         "title",
         "description",
         "kind",
-        "placement",
-        "sprint",
         "parent",
         "details",
         "planning"
@@ -980,35 +885,6 @@ export default {
       ],
       "module": "Project/$",
       "permission": "tasks:write"
-    },
-    "workflow.create": {
-      "action": "save",
-      "create": true,
-      "fields": [
-        "name",
-        "category",
-        "order"
-      ],
-      "module": "Project/ProjectWorkflowStage",
-      "permission": "tasks:write"
-    },
-    "workflow.delete": {
-      "delete": true,
-      "fields": [
-        "replacement"
-      ],
-      "module": "Project/ProjectWorkflowStage",
-      "permission": "tasks:write"
-    },
-    "workflow.update": {
-      "action": "save",
-      "fields": [
-        "name",
-        "category",
-        "order"
-      ],
-      "module": "Project/ProjectWorkflowStage",
-      "permission": "tasks:write"
     }
   },
   "changes": {
@@ -1017,8 +893,22 @@ export default {
   },
   "grants": {
     "permissions": [
+      "coach:read",
+      "coach:write",
+      "notifications:read",
+      "notifications:write",
+      "messages:read",
+      "messages:send",
+      "messages:attach",
+      "invitations:read",
+      "invitations:respond",
+      "invitations:send",
+      "projectfiles:read",
+      "projectfiles:add",
+      "tasks:follow",
       "tasks:delete",
       "storage:read",
+      "storage:clean",
       "attachments:add",
       "attachments:replace",
       "attachments:remove",

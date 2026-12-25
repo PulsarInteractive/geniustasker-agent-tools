@@ -497,7 +497,7 @@ export class DocumentationDownloads {
         await this.removeFile(join(pageRoot, entry.name));
       }
     }
-    // Graph inventories carry a scope checkpoint. A changed checkpoint requires
+    // Media snapshots carry a scope checkpoint. A changed checkpoint requires
     // a new initial snapshot; unchanged inventories can resume after throttling.
     const snapshots = join(root, 'snapshots');
     await directory(snapshots, true);
@@ -505,7 +505,7 @@ export class DocumentationDownloads {
     for (const entry of await readdir(snapshots, { withFileTypes: true })) {
       if (entry.name !== context) {
         if (!entry.isDirectory() || entry.isSymbolicLink()) {
-          fail('unsafe_documentation_file', 'The private Graph cache is invalid.');
+          fail('unsafe_documentation_file', 'The private media cache is invalid.');
         }
         const path = join(snapshots, entry.name);
         for (const name of await inventory(path)) {
@@ -518,9 +518,6 @@ export class DocumentationDownloads {
   }
   pageKey(scope, page, tree) {
     return JSON.stringify([scope, tree.epoch, tree.accessRevision, page.id, page.revision]);
-  }
-  graphBucket(tree) {
-    return `snapshots/${digest(JSON.stringify([tree.epoch, tree.accessRevision, tree.checkpoint]))}/graph`;
   }
   mediaBucket(tree) {
     return `snapshots/${digest(JSON.stringify([tree.epoch, tree.accessRevision, tree.checkpoint]))}/media`;

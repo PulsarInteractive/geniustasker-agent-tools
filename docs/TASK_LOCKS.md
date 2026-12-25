@@ -1,9 +1,7 @@
 # Task locks and current availability
 
-Client beta.15 adds pause commands and v2 reads. Client installation does not
-establish an enabled server deployment or app release. Discover the connected
-service's capabilities and command help before using them. Keep the
-same account, scope and current permission grants.
+Check the connected service’s capabilities and command help for pause, resume
+and v2 reads. Keep the same account, scope and current permission grants.
 
 ## Progress is separate from availability
 
@@ -36,10 +34,10 @@ resource/change/watch reads, or `--task-state v2` with CLI `resources list`,
 advertises `taskState: "v1"`. These signals work with read-only task grants;
 permission to lock is not needed for availability reads. Keep the choice on
 continuations and bounded watches. The client never adds it automatically.
-Omit it on older deployments. Without the option the server returns the legacy
-shape with no availability snapshot, preserving published beta.13 compatibility.
-V1 omits the snapshot entirely for a Paused task, preserving beta.14's strict
-parser. Absence is unknown; never treat it as resumed or available.
+Omit the option when the connected service does not advertise it. Without a
+version the response omits availability. V1 also omits it for a paused task.
+If a snapshot is missing, treat availability as unknown. Do not start work on
+the assumption that a task is available or has resumed.
 
 Task resource entries and task change `upsert` entries can carry a separate
 `taskAvailability` snapshot. It contains `progress`, effective `status`,
@@ -52,7 +50,7 @@ have no snapshot. V2 also requires nullable `pauseReason`, `pauseNextSteps` and
 The server bounds dependency resolution to 1000 distinct prerequisites per
 page. For a task needing a current decision, request that exact `tasks` ID
 through the normal bounded resource read; if its source remains incomplete,
-explain the uncertainty. Do not scan the entire project to reconstruct a graph.
+explain the uncertainty. Do not scan the entire project to reconstruct task dependencies.
 A truncated blocker list is not an exhaustive list of reasons.
 
 Use the snapshot's source epoch, authorization epoch and **task-module head**

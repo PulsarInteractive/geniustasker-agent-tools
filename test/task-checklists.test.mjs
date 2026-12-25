@@ -198,7 +198,8 @@ test('unbounded checklist and wrong taskId collections fail before authenticatio
   for (const query of [
     { collection: 'checklist' },
     { collection: 'tasks', taskId: task },
-    { collection: 'comments', taskId: task },
+    { collection: 'members', taskId: task },
+    { collection: 'project', taskId: task },
     { collection: 'checklist', taskId: '' },
   ]) {
     await assert.rejects(readResources(f.client, { scope, ...query }), {

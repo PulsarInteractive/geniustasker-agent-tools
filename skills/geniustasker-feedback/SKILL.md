@@ -11,6 +11,11 @@ and recover receipts; Starter/Pro can also suggest features and read decisions.
 Current scopes and plan still apply. Existing connections never gain new scopes
 automatically; CLI and ChatGPT connections are independent.
 
+For a bug in the user’s own project, follow `project-work`. Read the matching
+ticket and relevant Documentation before considering a new ticket. Do not
+send project content as product feedback. For a blocked save, preserve the
+draft and check the `storage` workflow first.
+
 Offer to prepare feedback once for a real repeated failure or clear missing
 capability. Check the relevant workflow before reporting an unfamiliar tool,
 ordinary validation error, expected permission/quota refusal or transient outage.
@@ -32,9 +37,10 @@ body to retry. The local journal's confirmed receipt is historical evidence,
 not a current status read or a permission grant.
 
 For screenshots or CLI commands, read [the feedback guide](../../docs/FEEDBACK.md).
-Local CLI/stdio handles explicitly selected regular files. Hosted ChatGPT file
-import is unavailable: do not invent URLs or treat visible attachment IDs as
-uploaded assets. Images belong to the initial draft, not an existing report.
+Local CLI/stdio handles explicitly selected regular files. Hosted ChatGPT
+imports for projects, tickets and Documentation cannot attach a screenshot
+to feedback. Never route a feedback image through another destination or
+invent a URL. Add selected screenshots only to the initial draft.
 Storage refusal still leaves text-only bug submission available.
 
 Read status only on request, with bounded pages. A final decision may include

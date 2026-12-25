@@ -166,9 +166,9 @@ the refusal rather than changing settings implicitly.
 ```sh
 geniustasker commands describe --kind metric.record --json
 geniustasker commands describe --kind metric.correct --json
-geniustasker metrics list --scope project:PROJECT --collection metricObservations --id OBSERVATION_UUID --json
-geniustasker metrics list --scope project:PROJECT --collection metricObservations --metric-id METRIC_UUID --json
-geniustasker metrics list --scope project:PROJECT --collection metricCorrections --metric-id METRIC_UUID --json
+geniustasker metrics list --scope project:PROJECT --collection metricObservations --id OBSERVATION_UUID --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --collection metricObservations --metric-id METRIC_UUID --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --collection metricCorrections --metric-id METRIC_UUID --json --environment development --context tasker-dev
 ```
 
 Use the personal-prefixed collections for the connected personal scope. Every

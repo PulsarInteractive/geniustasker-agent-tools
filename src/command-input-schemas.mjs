@@ -1434,6 +1434,32 @@ export default {
         "minLength": 1,
         "maxLength": 2000
       },
+      "progress": {
+        "type": "object",
+        "required": [
+          "done",
+          "impact",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "additionalProperties": false
+      },
       "nextSteps": {
         "type": "string",
         "maxLength": 4000
@@ -1493,6 +1519,32 @@ export default {
         "minLength": 1,
         "maxLength": 2000
       },
+      "progress": {
+        "type": "object",
+        "required": [
+          "done",
+          "impact",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "additionalProperties": false
+      },
       "leaseSeconds": {
         "type": "integer",
         "minimum": 60,
@@ -1520,6 +1572,32 @@ export default {
         "type": "string",
         "minLength": 1,
         "maxLength": 2000
+      },
+      "progress": {
+        "type": "object",
+        "required": [
+          "done",
+          "impact",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "additionalProperties": false
       },
       "nextSteps": {
         "type": "string",
@@ -1651,6 +1729,62 @@ export default {
       "title"
     ],
     "properties": {
+      "contentReferences": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "pageId",
+                "scope"
+              ],
+              "properties": {
+                "blockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "pattern": "^guide$"
+                },
+                "pageId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                },
+                "revision": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "pattern": "^memory:[a-zA-Z0-9_-]{1,128}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "title": {
         "type": "string",
         "description": "Task title, 3 through 200 characters after server trimming. Required on creation.",
@@ -1897,6 +2031,19 @@ export default {
     },
     "additionalProperties": false
   },
+  "task.follow": {
+    "type": "object",
+    "required": [
+      "follow"
+    ],
+    "properties": {
+      "follow": {
+        "type": "boolean",
+        "description": "Subscribe or unsubscribe the connected user only. This does not change account-wide push delivery."
+      }
+    },
+    "additionalProperties": false
+  },
   "task.lock": {
     "type": "object",
     "required": [
@@ -1948,6 +2095,62 @@ export default {
   "task.update": {
     "type": "object",
     "properties": {
+      "contentReferences": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "pageId",
+                "scope"
+              ],
+              "properties": {
+                "blockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "pattern": "^guide$"
+                },
+                "pageId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                },
+                "revision": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "pattern": "^memory:[a-zA-Z0-9_-]{1,128}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "title": {
         "type": "string",
         "description": "Replacement task title, 3 through 200 characters after server trimming. Omission preserves the saved title; null is not a valid title.",
@@ -2194,5 +2397,608 @@ export default {
     },
     "additionalProperties": false,
     "required": []
+  },
+  "ticket.brief.save": {
+    "type": "object",
+    "required": [
+      "content",
+      "task",
+      "taskRevision"
+    ],
+    "properties": {
+      "task": {
+        "type": "string",
+        "description": "Server ID of the ticket in this project. The command id targets its rich document, never a project file.",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "taskRevision": {
+        "type": "string",
+        "description": "Current ticket revision from tasks. Supply the separate document revision from documents in expectedRevision, or null only for a new brief.",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "content": {
+        "type": "string",
+        "description": "Full rich brief as a serialized Quill Delta. Read the current document first and preserve unrelated text, attributes, inline media and checklist sections.",
+        "minLength": 2,
+        "maxLength": 32000
+      }
+    },
+    "additionalProperties": false
+  }
+};
+
+// Help only. The existing ticket adapters validate these commands.
+export const ticketHelpSchemas = {
+  "ticket.create": {
+    "type": "object",
+    "required": [
+      "title"
+    ],
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "description": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 600
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "Ticket",
+          "Epic",
+          "Subtask"
+        ],
+        "default": "Ticket"
+      },
+      "parent": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "details": {
+        "anyOf": [
+          {
+            "type": "object",
+            "description": "Repeat the title and any description here. These values replace the top-level text.",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 200
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Task",
+                  "Critical",
+                  "NewFeature",
+                  "Question"
+                ]
+              },
+              "autoArchive": {
+                "type": "boolean"
+              },
+              "importance": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Minor",
+                      "Normal",
+                      "Important",
+                      "Critical"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "importanceReason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "completionDelivery": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "animation",
+                      "push",
+                      "recap"
+                    ],
+                    "properties": {
+                      "animation": {
+                        "type": "string",
+                        "enum": [
+                          "inherit",
+                          "silent",
+                          "request"
+                        ]
+                      },
+                      "push": {
+                        "type": "string",
+                        "enum": [
+                          "inherit",
+                          "silent",
+                          "request"
+                        ]
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 240
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "recap": {
+                        "type": "boolean"
+                      },
+                      "score": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "contentReferences": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "pageId",
+                        "scope"
+                      ],
+                      "properties": {
+                        "blockId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "pattern": "^guide$"
+                        },
+                        "pageId": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                        },
+                        "revision": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,15}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "scope": {
+                          "type": "string",
+                          "pattern": "^memory:[a-zA-Z0-9_-]{1,128}$"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "enableDueDate": {
+                "type": "boolean"
+              },
+              "dueDate": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "estimateDays": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Estimated effort in working days. Leave unknown effort null.",
+                    "minimum": 0.1,
+                    "maximum": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dependencies": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "description": "Up to 100 distinct prerequisite task IDs in this project. Include only work that must finish first.",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "documentContent": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expectedDocumentVersion": {
+                "type": "integer",
+                "const": 0
+              },
+              "checklistSeeds": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "description": "Requires documentContent. For a simple list, use checklist.create on the saved ticket.",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "properties": {
+                        "checked": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "sectionId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 240
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "planning": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "changeParent": {
+                "type": "boolean",
+                "description": "Set true to change parent. Check hierarchy support first."
+              },
+              "parent": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Ticket",
+                      "Epic",
+                      "Subtask"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "priority": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Normal",
+                      "Low",
+                      "High",
+                      "Urgent"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "New",
+                      "InProgress",
+                      "Paused",
+                      "Done"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rank": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "changeOwner": {
+                "type": "boolean",
+                "description": "Set true to assign owner, or to clear it with null."
+              },
+              "owner": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "ticket.plan": {
+    "type": "object",
+    "required": [
+      "changes"
+    ],
+    "properties": {
+      "changes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "required": [
+            "task",
+            "expectedVersion"
+          ],
+          "properties": {
+            "task": {
+              "type": "string"
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "changeParent": {
+              "type": "boolean",
+              "description": "Set true to change parent. Check hierarchy support first."
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "Ticket",
+                    "Epic",
+                    "Subtask"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "priority": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "Normal",
+                    "Low",
+                    "High",
+                    "Urgent"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "New",
+                    "InProgress",
+                    "Paused",
+                    "Done"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rank": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "changeOwner": {
+              "type": "boolean",
+              "description": "Set true to assign owner, or to clear it with null."
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
   }
 };

@@ -1,10 +1,9 @@
 # Pause and resume known work
 
-Client beta.15 supports explicit pause commands and task-state v2. Installed
-beta.14 does not expose these additions. Client support does not establish
-server rollout: discover the connected service's commands and collection
-versions before use. An unavailable transition is a limitation to
-report, not permission to guess a command or reset started work to New.
+Check the connected service’s commands and supported task-state versions before
+acting. Use v2 when available to read a pause and its resumption point. If a
+transition is unavailable, explain the limitation. Never invent a command or
+reset started work to New.
 
 ## Record the actual work state
 

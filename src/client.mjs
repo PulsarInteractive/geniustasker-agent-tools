@@ -2,6 +2,7 @@ import { retryAt, requireRetryReady } from './recovery.mjs';
 import { fail } from './errors.mjs';
 import { createHash } from 'node:crypto';
 import { ConditionalReadCache } from './read-cache.mjs';
+import { collaborationTools, validateCollaborationInput } from './collaboration.mjs';
 
 /** Validate a token response before it can replace an origin-bound local session. */
 export function credentials(result, origin, now = Date.now()) {
@@ -174,13 +175,64 @@ export class AgentClient {
   async accessToken() {
     return (await this.authorizedSession()).access_token;
   }
+  async getHistoricalPreview(query) {
+    return this.transport.request('/api/agents/v1/memory/image-version', {
+      query,
+      binary: true,
+      token: await this.accessToken(),
+    });
+  }
+  async getCurrentPreview(query) {
+    return this.transport.request('/api/agents/v1/memory/image', {
+      query,
+      binary: true,
+      token: await this.accessToken(),
+    });
+  }
+  async getPreview(query) {
+    return this.transport.request('/api/agents/v1/media/content', {
+      query,
+      binary: true,
+      token: await this.accessToken(),
+    });
+  }
+  async getText(query) {
+    try {
+      return await this.transport.request('/api/agents/v1/media/content', {
+        query: { ...query, view: 'text' },
+        binary: true,
+        token: await this.accessToken(),
+      });
+    } catch (error) {
+      if (error?.code === 'invalid_media_view') {
+        error.remediation =
+          'This server does not offer text previews. Ask for the selected file in chat or use an authorized local download on request.';
+      }
+      this.invalidateReads();
+      throw error;
+    }
+  }
   async get(resource, query) {
-    if (
+    const collaboration = collaborationTools.find(
+      (tool) => tool.method === 'GET' && tool.route === resource,
+    );
+    if (collaboration) {
+      query = validateCollaborationInput(collaboration.name, query ?? {});
+    } else if (
       ![
         'me',
         'capabilities',
+        'coach/settings',
+        'notification/settings',
         'projects',
         'project/documentation',
+        'project/files',
+        'storage/project',
+        'storage/tickets',
+        'storage/files',
+        'storage/resources',
+        'storage/cleanup/status',
+        'tasks/search',
         'tasks/archive/detail',
         'tasks/archive/comments',
         'memories',
@@ -198,6 +250,15 @@ export class AgentClient {
       ].includes(resource)
     ) {
       fail('invalid_arguments', 'Unknown delegated resource.');
+    }
+    if (
+      ['coach/settings', 'notification/settings'].includes(resource) &&
+      Object.keys(query ?? {}).length
+    ) {
+      fail(
+        'invalid_arguments',
+        'Read personal settings for the connected account without a scope.',
+      );
     }
     let token;
     try {

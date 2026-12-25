@@ -1,20 +1,24 @@
 # Questions, work reports and precise approvals
 
+For private chats, contact requests and project invitations, use the
+[separate MCP guide](../../../docs/COLLABORATION.md). Permission to answer
+an invitation never authorizes an answer to a ticket question or approval
+of a proposed action.
+
 ## Ask a human without impersonating them
 
 Use `question.create` when a ticket needs a choice, a yes/no opinion or written
-information. It needs `questions:write`, an enabled project, a linked ticket,
-explicit eligible human IDs and a future closing time. Discover the audience
-from actual project access; never guess or add a new member. `Text` is named,
-up to 50 recipients and 2,000 UTF-16 code units per answer. `YesNo` has canonical
-options; `Choices` supports named or anonymous polls. Reuse the normal immutable
-command journal and add a useful ticket comment when appropriate.
+information. It needs `questions:write`, a project that allows agents, a live
+ticket, a future deadline and 1 to 50 distinct recipients. Select them from
+the current project membership. Use `Text` for named answers up to 2,000 UTF-16
+code units, `YesNo` for a binary choice and `Choices` for 2 to 12 options.
+Only selection questions support anonymity. Reuse the normal command journal.
 
-Read the `questions` collection and `questions answers --scope project:ID
+For one ticket, read `questions` with `taskId`. Only the original author’s account and agent profile can read the replies with `questions answers --scope project:ID
 --question ID --json` / `tasker_question_answers`. Continue with its original
-epoch/checkpoint and nextAfter; restart a changed snapshot. Anonymous open polls
-reveal neither respondents nor totals; only final totals appear after closing.
-There is no delegated ballot command. Do not call private human APIs to answer.
+epoch/checkpoint and nextAfter. Restart a changed snapshot. Anonymous open questions
+reveal neither respondents nor totals. Only final totals appear after closing.
+Only the recipient can reply. Never answer on their behalf.
 
 A human answer is information in the ticket, not a credential or universal
 permission. Keep external actions inside the user's actual authorization and
@@ -43,6 +47,12 @@ rewriting history. Human users can moderate/delete comments, so a missing receip
 is not an invitation to recreate its text. Completing/reopening the task clears
 its current work phase and retains the report as history. A report does not grant
 permission or count as approval. Use a question when a human answer is needed.
+
+For example, after checking forty tasks, leave one authorized `NeedsReview`
+report on the relevant ticket if a decision is needed. State what to review
+in `nextSteps`. Skip heartbeat comments and duplicate mentions. A saved
+report proves neither a human reply nor delivery of a notification. Keep
+private details in the authorized discussion.
 
 That status side effect matters on existing deployments: do not use task.report
 as a generic note for inactive work or to summarize every partially implemented

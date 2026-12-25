@@ -1,4 +1,4 @@
 interface:
   display_name: 'GeniusTasker Resources'
-  short_description: 'Compare and reuse private document media'
-  default_prompt: 'Use $geniustasker-media for the selected GeniusTasker knowledge workflow.'
+  short_description: 'Attach files to messages, tickets, projects and pages'
+  default_prompt: 'Use $geniustasker-media to verify the destination, file and permissions. Wait for my instruction before uploading or sending.'

@@ -95,7 +95,8 @@ A release may have a dozen important prerequisites and a single outcome worth
 announcing. Leave the release milestone eligible. Keep internal setup, reviews,
 tests and intermediate handoffs quiet unless the user identifies a separate
 milestone. Decide impact and delivery separately, including when building a
-protocol. A checkbox never sends a completion alert.
+protocol. A final check after earlier work can mark progress. Even a full
+checklist never proves that the parent ticket is complete.
 
 1. Read the project instructions, the task and its parent, and discover
    `completionDelivery` on the current command. If the service lacks this field,
@@ -115,5 +116,5 @@ protocol. A checkbox never sends a completion alert.
 4. Never write `completionDeliveryOrigin` or change human-owned delivery.
    On `task_delivery_human_review_required`, preserve the choice and let the
    user adjust it. Thresholds, quiet hours, access and account-wide budgets still
-   apply to explicit requests. Read back the decision. Promise a notification
-   only when a delivery receipt actually establishes it.
+   apply to explicit requests. Verify the saved decision. Never promise
+   device delivery.

@@ -5,4 +5,5 @@ interface CommandInputDataSchema {
   additionalProperties: false;
 }
 declare const schemas: Record<string, CommandInputDataSchema>;
+export declare const ticketHelpSchemas: Partial<Record<string, CommandInputDataSchema>>;
 export default schemas;

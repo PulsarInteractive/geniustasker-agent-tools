@@ -1,6 +1,12 @@
 import * as z from 'zod/v4';
 import { fail } from './errors.mjs';
+import catalog from '../remote/tool-catalog.json' with { type: 'json' };
 import { validTaskAvailabilityPage } from './task-availability.mjs';
+
+// Local CLI, stdio and hosted collection discovery share the same list.
+export const resourceCollectionSchema = z.enum(
+  catalog.find((tool) => tool.name === 'tasker_resources').inputSchema.properties.collection.enum,
+);
 
 export const taskStateSchema = z
   .enum(['v1', 'v2'])
@@ -16,12 +22,19 @@ export const resourceScopeSchema = z
 export const resourceReadSchema = z
   .object({
     scope: resourceScopeSchema,
-    collection: z.string().min(1).max(32),
+    collection: resourceCollectionSchema,
     after: z.string().max(4096).optional(),
     epoch: z.string().max(4096).optional(),
     checkpoint: z.string().max(4096).optional(),
     id: z.string().min(1).max(128).optional(),
-    taskId: z.string().min(1).max(128).optional(),
+    taskId: z
+      .string()
+      .min(1)
+      .max(128)
+      .optional()
+      .describe(
+        'Parent task ID for comments, checklist, documents, questions, agentRuns or history in one project. Use comments with taskId for one discussion. An optional id selects one item within that task. History and archived parents require history:read. Keep the same profile, taskId, epoch and checkpoint on every page. Filtered lists have no change cursor. To list checklist items supply taskId, or use id for one item. Use documents with taskId to find checklist section IDs.',
+      ),
     metricId: z
       .string()
       .regex(/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/)
@@ -60,8 +73,17 @@ export const metricReadSchema = resourceReadSchema
 /** Personal access is an explicit metric surface, never a generic account read.
  * Current owner, grant and project rights are always checked by the server. */
 export function validateResourceScope({ scope, collection, metricId, taskState, taskId }) {
-  if (taskId !== undefined && !['checklist', 'documents'].includes(collection)) {
-    fail('invalid_arguments', 'Use taskId with checklist items or task documents.');
+  if (
+    taskId !== undefined &&
+    (!scope.startsWith('project:') ||
+      !['comments', 'checklist', 'documents', 'questions', 'agentRuns', 'history'].includes(
+        collection,
+      ))
+  ) {
+    fail(
+      'invalid_arguments',
+      'Use taskId with comments, checklist, documents, questions, agentRuns or history in a project scope.',
+    );
   }
   if (taskState !== undefined && collection !== 'tasks') {
     fail('invalid_arguments', 'taskState is available only for the tasks collection.');
@@ -102,7 +124,49 @@ export async function readResources(client, input) {
       'Continuation requires the unchanged epoch and checkpoint returned with the first page.',
     );
   }
-  const result = await client.get('resources', requested);
+  const ticketRows =
+    requested.taskId !== undefined &&
+    ['comments', 'history', 'agentRuns', 'questions'].includes(requested.collection);
+  const event = requested.collection === 'history';
+  let result;
+  try {
+    result = await client.get('resources', requested);
+  } catch (error) {
+    if (ticketRows && error?.code === 'invalid_checklist_filter') {
+      fail(error.code, `This service cannot filter ${requested.collection} by taskId.`, {
+        ...error.details,
+        status: error.status,
+        remediation:
+          requested.collection === 'comments'
+            ? 'Use an exact comment id if known and verify data.task, or request an updated service. Do not fetch all project comments.'
+            : 'Check the service version. Keep the original ticket filter. Do not request the entire project collection.',
+      });
+    }
+    throw error;
+  }
+  // An older service may ignore a filter. A project change cursor or a row
+  // from a different ticket cannot answer the requested question. Audit
+  // events can also share an id with a completely different kind of entity.
+  if (
+    ticketRows &&
+    (!Array.isArray(result?.items) ||
+      (result.changeCursor !== null && result.changeCursor !== undefined) ||
+      result.items.some(
+        (item) =>
+          (event
+            ? item?.data?.key !== requested.taskId ||
+              item?.data?.dataType !== 'ProjectTaskDetails' ||
+              Boolean(item?.data?.internal)
+            : item?.data?.task !== requested.taskId) ||
+          (requested.id !== undefined && item.id !== requested.id),
+      ))
+  ) {
+    client.invalidateReads?.();
+    fail('invalid_response', 'The page did not match the requested ticket or item.', {
+      remediation:
+        'Check the taskId and item id. Keep the task filter and stop if the service cannot apply it.',
+    });
+  }
   if (!validTaskAvailabilityPage(result, requested.collection, requested.taskState)) {
     client.invalidateReads?.();
     fail('invalid_response', 'The task availability snapshot was invalid; read the task again.');

@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.1.0-beta.29
+
+- Write readable project guides from approved sources. Choose from 21 French and English templates, distinguish open questions from decisions, and verify chapter links, search terms and illustrations.
+- Separate project guides from repository synchronization in the skill picker. Open chapters in editorial order and fetch the complete page before changing rich content.
+- Recognize supported file types for selected originals during upload and keep destination checks intact.
+- Resolve names across contact and invitation pages before opening a conversation. Check ambiguous ticket titles, recover a comment independently of its attachment, and verify a durable opt-out after conflicts.
+
+## 0.1.0-beta.28
+
+- Distinguish “I don’t follow this ticket” from “keep me unsubscribed if someone assigns it to me again”. Check the previous result before saving a new choice.
+- After a lost reply, recover the original operation in the original session on the same connection and profile. Stop on a mismatch.
+- Keep ordinary follow requests idempotent. On a conflict, read the current ticket and its revision again. Leave project roles and account notifications unchanged.
+
+## 0.1.0-beta.27
+
+- Check assignments, direct mentions, project questions, comments and significant ticket changes separately. Alerts from an agent also require the agent activity choice.
+- Follow or unfollow only the requested ticket. Keep other account choices intact and avoid comments or edits just to signal activity.
+- Request the detailed choices on reads and writes. If the service returns an older response, stop and check the saved state before making another change.
+
+## 0.1.0-beta.26
+
+- Search for the existing outcome before creating work. Keep checks for one result on a single ticket. Split only when delivery, ownership, scheduling or a real prerequisite requires it.
+- Identify the waiting ticket for a dependency. Distinguish Basic assignments from Details planning and use the approved member's user ID.
+- Update the right document or ticket brief once. Keep transient status on the ticket and record reusable decisions in the appropriate project documentation.
+- Show field guidance and concrete examples to local agents and MCP clients without adding new permissions.
+
+## 0.1.0-beta.25
+
+- Check supported file extensions and types before starting a transfer. For personal storage, keep chat files out of agent cleanup and direct the owner to the app.
+- Keep file captions private if the chosen upload fails. Open received files in the app.
+- Add a ticket file without inventing a link ID or timestamp. The preview supplies the identifiers for linking the published file. For replacement or removal, use the existing attachment on that ticket.
+- Verify the exact file and action in the receipt even when the connection can attach a file but cannot list storage. After a lost reply, retry the same link request. A mismatched receipt leaves the outcome unknown.
+- Distinguish ticket descriptions, inline images and attached originals in discovery. Keep the chosen file on private-message retries and resume interrupted uploads without starting another transfer.
+
+## 0.1.0-beta.24
+
+- Read one ticket’s public history, questions and agent runs by `taskId`. Keep the same account, connection and profile throughout pagination.
+- Attach one selected image, PDF or UTF-8 text file to a private message. The separate `messages:attach` permission starts off. Uploading prepares the file. Sending requires its own action.
+- Send text to one existing contact with separate read and send permissions. A retry of the same prepared message keeps its original ID.
+- Start new contact requests, block, unblock and remove contacts in GeniusTasker. The connector can still invite someone to a selected project and accept or decline a pending invitation at your request.
+- Edit an existing ticket’s rich description with `ticket.brief.save`. The command checks the ticket revision and the document revision and preserves inline media.
+- Check command details and recovery steps in the connector before acting. Existing connections never receive new permissions automatically.
+
+## 0.1.0-beta.23
+
+- Choose a private conversation and read it a page at a time without sending a read receipt or opening its attachments.
+- Review incoming contact and project invitations. Accept or decline the exact invitation you selected.
+- Prepare and send a contact request or a project invitation. The project keeps its own membership rules.
+- Choose whether to receive alerts for invitations. Existing connections keep their current permissions.
+- Check the live capabilities before using any of the new tools. They require a server that supports them and explicit consent.
+
+## 0.1.0-beta.22
+
+- Open the device approval page on the primary .io app address or its .cloud alias. Development and production stay separate.
+- Resume publication of stored project, Documentation and ticket files without uploading bytes twice. Cancelled or removed uploads stop before another transfer.
+- Search by ticket title, number or ID. Read the comments on one ticket, follow it or stop following it without changing anyone else's subscription.
+- Check which goal, level and completed-task filters apply even when a category is on. Adjust one filter without touching other preferences.
+- Inspect and change your own notification and Coach preferences with separate, explicit permissions. Review the current settings before making a change.
+- List, upload and preview shared project files separately from ticket attachments. Project membership, the active grant and the selected project still apply.
+- Check what a connected account can actually do before starting a mission. The updated guides cover ChatGPT setup, interrupted changes and read-only connections.
+
+## 0.1.0-beta.21
+
+- Hosted and local MCP clients follow the same first-mission instructions. Check the connected account, project and permissions before acting. A task can be unavailable even when you can read it.
+- After an interrupted write, keep the prepared request and verify the outcome before retrying. The local MCP server can also recover the request from its operation journal.
+- Inspect an image referenced by a ticket with `tasker_ticket_view_image`, including images still used in a description after detachment. The project needs both task and storage read access.
+- Read a Documentation image with `tasker_memory_view_image`. Selecting an earlier publication also requires history access.
+- Documentation search and updates work with pages. Sync includes approved attachments. Graph operations have been retired. Sync leaves older mixed exports intact and asks for a separate destination.
+- Package checks exercise a real installation, workflow discovery and bundled skill links without signing in.
+
 ## 0.1.0-beta.20
 
 - Follow a first mission from the connected account and project through a claimed ticket, interruption, resumption and verified evidence. Discover the available actions from the current grant and service capabilities.

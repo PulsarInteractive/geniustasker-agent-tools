@@ -1,4 +1,4 @@
 interface:
-  display_name: 'GeniusTasker Memory'
-  short_description: 'Navigate and maintain independent product knowledge'
-  default_prompt: 'Use $geniustasker-memory to find the relevant product knowledge and update it with verified results.'
+  display_name: 'GeniusTasker Documentation'
+  short_description: 'Write clear project guides and find decisions'
+  default_prompt: 'Use $geniustasker-memory to review the project’s existing Documentation and draft a guide for a new teammate. Show a concrete example and flag what still needs confirmation.'

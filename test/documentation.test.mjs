@@ -37,9 +37,6 @@ function clientFixture(directory) {
     calls: [],
     assets: new Map(),
     downloads: 0,
-    nodes: [],
-    edges: [],
-    graphChanges: [],
   };
   const page = (id, parentId = null, extra = {}) =>
     state.pages.set(id, {
@@ -167,38 +164,6 @@ function clientFixture(directory) {
               },
             },
           ],
-        };
-      }
-      if (resource === 'resources' && ['nodes', 'edges'].includes(query.collection)) {
-        return {
-          ...common,
-          collection: query.collection,
-          items: state[query.collection]
-            .filter((item) => !query.after || item.id > query.after)
-            .slice(0, 50),
-          omittedIds: [],
-          nextAfter:
-            state[query.collection].filter((item) => !query.after || item.id > query.after).length >
-            50
-              ? state[query.collection].filter((item) => !query.after || item.id > query.after)[49]
-                  .id
-              : null,
-          changeCursor: query.collection + '-cursor',
-        };
-      }
-      if (resource === 'changes') {
-        return {
-          scope: common.scope,
-          epoch: common.epoch,
-          checkpoint: common.checkpoint,
-          collection: query.collection,
-          items: state.graphChanges
-            .filter((c) => c.collection === query.collection)
-            .map(({ collection: _, ...change }) => change),
-          omittedIds: [],
-          nextCursor: query.collection + '-cursor',
-          hasMore: false,
-          pollAfterSeconds: 30,
         };
       }
       throw Error('Unexpected resource ' + resource);
@@ -331,22 +296,16 @@ test('an exhaustive 500-page review reports 137 prepared at quota and resumes af
   assert.ok(!Object.keys(m.files).some((name) => name.includes('cache')));
 });
 
-test('initial Graph and media downloads resume without repeating successful transfers', async (t) => {
+test('interrupted local media sync resumes without repeating successful transfers', async (t) => {
   const directory = await temporary(t),
     f = clientFixture(directory);
-  f.configuration.sources[0].graph = true;
   f.configuration.media = 'local';
   f.state.assets.set('image', { bytes: Buffer.from('Reusable image') });
-  f.page('overview', null, { assetIds: ['image'] });
-  f.state.nodes = Array.from({ length: 125 }, (_, i) => ({
-    id: 'n' + String(i).padStart(3, '0'),
-    revision: '1',
-    data: { title: 'Node ' + i },
-  }));
+  f.state.assets.set('layout', { bytes: Buffer.from('Remaining image') });
+  f.page('overview', null, { assetIds: ['image', 'layout'] });
   const get = f.client.get;
-  let interrupted = true;
   f.client.get = async (resource, query) => {
-    if (interrupted && resource === 'resources' && query.collection === 'nodes' && query.after) {
+    if (resource === 'resources' && query.id === 'layout') {
       throw new AgentError('network_unavailable', 'Interrupted', { retryable: true });
     }
     return get(resource, query);
@@ -355,21 +314,15 @@ test('initial Graph and media downloads resume without repeating successful tran
     code: 'network_unavailable',
   });
   assert.equal(f.state.downloads, 1);
-  interrupted = false;
+  f.client.get = get;
   const done = await syncDocumentation(f.client, { directory, configuration: f.configuration });
   assert.equal(done.pagesResumed, 1);
   assert.equal(done.pagesFetched, 0);
-  assert.equal(f.state.downloads, 1);
-  assert.equal(
-    f.state.calls.filter(
-      (c) => c.resource === 'resources' && c.query.collection === 'nodes' && !c.query.after,
-    ).length,
-    1,
-  );
-  const index = JSON.parse(
-    await readFile(join(directory, 'content', 'memory-one', 'graph.json'), 'utf8'),
-  );
-  assert.equal(index.chunks.nodes.length, 2);
+  assert.equal(f.state.downloads, 2);
+  assert.deepEqual(Object.keys((await manifest(directory)).sources[0].assets).sort(), [
+    'image',
+    'layout',
+  ]);
 });
 
 test('revocation clears interrupted private downloads and a permission revision forces new authorized bodies', async (t) => {
@@ -456,66 +409,29 @@ test('confirmed revocation removes managed source data, regrant restores it; net
   });
 });
 
-test('Graph exports retain own notes and qualified relations without fetching borrowed Memory data', async (t) => {
+test('an existing mixed export is preserved even if an explicit narrower selection is supplied', async (t) => {
   const directory = await temporary(t),
     f = clientFixture(directory);
-  f.configuration.sources[0].graph = true;
-  f.state.nodes = [
-    {
-      id: 'owl',
-      revision: '1',
-      data: {
-        title: 'Owl',
-        text: 'Own graph notes',
-        references: [{ scope: 'memory:friend', pageId: 'design' }],
-      },
-    },
-    { id: 'story', revision: '2', data: { title: 'Story' } },
-  ];
-  f.state.edges = [
-    {
-      id: 'appearance',
-      revision: '3',
-      data: { source: 'owl', target: 'story', relation: 'appears-in', certainty: 'confirmed' },
-    },
-  ];
+  f.page('one');
   await syncDocumentation(f.client, { directory, configuration: f.configuration });
-  let content = await readFile(
-    join(directory, 'content', 'memory-one', 'graph', 'nodes-0000.md'),
-    'utf8',
-  );
-  assert.match(content, /Own graph notes/);
-  assert.match(
-    await readFile(join(directory, 'content', 'memory-one', 'graph', 'edges-0000.md'), 'utf8'),
-    /appears-in/,
-  );
-  assert.match(content, /resolve current access/);
-  assert.ok(!f.state.calls.some((call) => call.query.scope === 'memory:friend'));
-  f.state.graphChanges = [
-    {
-      collection: 'nodes',
-      kind: 'upsert',
-      id: 'owl',
-      revision: '4',
-      data: {
-        title: 'Owl revised',
-        text: 'Updated notes',
-        references: [{ scope: 'memory:friend', pageId: 'design' }],
-      },
-    },
-  ];
-  f.state.revision++;
-  await syncDocumentation(f.client, { directory });
-  content = await readFile(
-    join(directory, 'content', 'memory-one', 'graph', 'nodes-0000.md'),
-    'utf8',
-  );
-  assert.match(content, /Updated notes/);
-  assert.equal(
-    f.state.calls.filter((c) => c.resource === 'resources' && c.query.collection === 'nodes')
-      .length,
-    1,
-  );
+  const meta = await manifest(directory);
+  const marker = join(directory, 'content', '.geniustasker-manifest.json');
+  const extra = 'memory-one/graph.json',
+    contents = 'User notes';
+  meta.configuration.sources[0].graph = true;
+  meta.files[extra] = { size: Buffer.byteLength(contents), sha256: digest(Buffer.from(contents)) };
+  await writeFile(join(directory, 'content', extra), contents);
+  await writeFile(marker, JSON.stringify(meta));
+  f.page('two');
+  for (const configuration of [undefined, f.configuration]) {
+    const start = f.state.calls.length;
+    await assert.rejects(syncDocumentation(f.client, { directory, configuration }), {
+      code: 'documentation_snapshot_preserved',
+    });
+    assert.deepEqual(await manifest(directory), meta);
+    assert.equal(await readFile(join(directory, 'content', extra), 'utf8'), contents);
+    assert.ok(f.state.calls.slice(start).every((c) => ['me', 'capabilities'].includes(c.resource)));
+  }
 });
 
 test('local edits, additions, path traversal, symlinks and concurrent writers are refused without overwriting data', async (t) => {
@@ -617,18 +533,23 @@ test('API wrappers reject crossed contexts, invalid paths and inconsistent condi
   );
 });
 
-test('enabling pages after a Graph-only export and prototype-like IDs never loses content', async (t) => {
+test('page exports preserve prototype-like IDs and remain reusable without unsupported selectors', async (t) => {
   const directory = await temporary(t),
     f = clientFixture(directory);
   for (const name of ['__proto__', 'constructor', 'toString']) {
     f.page(name);
   }
-  f.configuration.sources[0] = { scope: 'memory:one', pages: false, graph: true };
-  await syncDocumentation(f.client, { directory, configuration: f.configuration });
-  f.configuration.sources[0].pages = true;
   const result = await syncDocumentation(f.client, { directory, configuration: f.configuration });
   assert.equal(result.pagesFetched, 3);
-  assert.equal(Object.keys((await manifest(directory)).sources[0].pages).length, 3);
+  const previous = await manifest(directory);
+  assert.equal(Object.keys(previous.sources[0].pages).length, 3);
+  previous.configuration.sources[0].graph = false;
+  await writeFile(
+    join(directory, 'content', '.geniustasker-manifest.json'),
+    JSON.stringify(previous),
+  );
+  assert.equal((await syncDocumentation(f.client, { directory })).pagesReused, 3);
+  assert.equal(Object.hasOwn((await manifest(directory)).configuration.sources[0], 'graph'), false);
 });
 
 test('revocation at the final fence purges both the old and staged source', async (t) => {

@@ -53,15 +53,71 @@ test('official MCP client discovers strict tools and reads pages over real stdio
     requests.push(request.url);
     response.setHeader('Content-Type', 'application/json');
     const url = new URL(request.url, 'http://local');
-    if (url.pathname.endsWith('/knowledge')) {
+    if (url.pathname.endsWith('/memory/tree')) {
+      assert.equal(request.method, 'GET');
+      assert.equal(request.headers['x-tasker-tree-order'], 'editorial');
+      const home = url.searchParams.get('outline') === 'home';
+      assert.equal(url.searchParams.get('scope'), 'memory:one');
+      assert.equal(url.searchParams.has('parentId'), false);
+      const chapter = (id, order) => ({
+        id,
+        revision: '2',
+        parentId: null,
+        title: id,
+        path: id,
+        kind: 'document',
+        section: '',
+        directory: false,
+        order,
+        updated: null,
+        childCount: 0,
+        subtreeVersion: 'b'.repeat(64),
+      });
+      const intro = chapter('z-start', 0);
+      const choices = chapter('a-routes', 10);
+      response.end(
+        JSON.stringify({
+          scope: 'memory:one',
+          epoch: 'e',
+          checkpoint: '7',
+          accessRevision: '3',
+          parentId: null,
+          title: 'Studio',
+          parent: null,
+          version: 'a'.repeat(64),
+          etag: 'a'.repeat(64),
+          notModified: false,
+          items: home ? [choices, intro] : [intro, choices],
+          totalChildren: 2,
+          nextAfter: null,
+          ...(home
+            ? {
+                home: {
+                  kind: 'guide',
+                  description: 'Print procedures',
+                  destinations: ['pages', 'settings'],
+                },
+              }
+            : {}),
+        }),
+      );
+    } else if (url.pathname.endsWith('/memory/guide-components')) {
+      assert.equal(request.method, 'POST');
+      response.end(
+        JSON.stringify({
+          scope: 'memory:one',
+          pageId: 'guide',
+          revision: '2',
+          items: [{ blockId: 'policy', status: 'unavailable' }],
+        }),
+      );
+    } else if (url.pathname.endsWith('/knowledge')) {
       const mode = url.searchParams.get('mode');
       response.end(
         JSON.stringify({
           scope: url.searchParams.get('scope'),
           mode,
           items: [],
-          nodes: mode === 'graph' ? [{ id: url.searchParams.get('center') }] : [],
-          edges: [],
           truncated: false,
           nextAfter: null,
         }),
@@ -161,6 +217,7 @@ test('official MCP client discovers strict tools and reads pages over real stdio
   const names = new Set(listing.tools.map((tool) => tool.name));
   assert.equal(names.size, listing.tools.length);
   for (const name of [
+    'tasker_guide_components',
     'tasker_storage_files',
     'tasker_storage_tickets',
     'tasker_storage_selection',
@@ -174,16 +231,51 @@ test('official MCP client discovers strict tools and reads pages over real stdio
     assert.ok(names.has(name), name);
   }
   assert.ok(listing.tools.some((tool) => tool.name === 'tasker_workflow'));
+  const opening = await client.callTool({
+    name: 'tasker_memory_tree',
+    arguments: { scope: 'memory:one', outline: 'home' },
+  });
+  assert.deepEqual(opening.structuredContent.data.home.destinations, ['pages', 'settings']);
+  assert.equal(opening.structuredContent.data.items[0].id, 'a-routes');
+  const chapters = await client.callTool({
+    name: 'tasker_memory_tree',
+    arguments: { scope: 'memory:one' },
+  });
+  assert.equal(chapters.structuredContent.data.home, undefined);
+  assert.deepEqual(
+    chapters.structuredContent.data.items.map((x) => x.id),
+    ['z-start', 'a-routes'],
+  );
+  const components = await client.callTool({
+    name: 'tasker_guide_components',
+    arguments: { scope: 'memory:one', pageId: 'guide', blockIds: ['policy'] },
+  });
+  assert.deepEqual(components.structuredContent.data.items, [
+    { blockId: 'policy', status: 'unavailable' },
+  ]);
   const search = await client.callTool({
     name: 'tasker_search',
     arguments: { scope: 'memory:one', query: 'owl' },
   });
   assert.equal(search.structuredContent.data.mode, 'search');
-  const graph = await client.callTool({
-    name: 'tasker_graph',
-    arguments: { scope: 'memory:one', center: 'owl' },
-  });
-  assert.equal(graph.structuredContent.data.nodes[0].id, 'owl');
+  for (const name of names) {
+    assert.doesNotMatch(
+      name,
+      /^tasker_(?:graph$|design_|memory_(?:catalog|design_discussion)$|edit_design_history$)/,
+    );
+  }
+  for (const name of [
+    'tasker_graph',
+    'tasker_memory_catalog',
+    'tasker_memory_design_discussion',
+    'tasker_design_grid',
+    'tasker_edit_design_history',
+  ]) {
+    await assert.rejects(client.callTool({ name, arguments: { scope: 'memory:one' } }), {
+      code: -32602,
+      message: 'Tool ' + name + ' not found',
+    });
+  }
   const reference = await client.callTool({
     name: 'tasker_reference',
     arguments: { scope: 'memory:friend', pageId: 'owl' },

@@ -20,6 +20,12 @@ const base = {
   epoch: commandSchema.shape.epoch,
   runId: operationIdSchema,
   summary: meaningful(report.summary.maxLength),
+  progress: z
+    .fromJSONSchema(report.progress)
+    .optional()
+    .describe(
+      'Share real completed and total steps with a short dashboard update. Omit when the total is unknown. Never include private details.',
+    ),
 };
 const links = z
   .array(
@@ -121,6 +127,9 @@ export function runEventCommand(value) {
           ...(event.nextSteps !== undefined ? { nextSteps: event.nextSteps } : {}),
           ...(event.evidence !== undefined ? { evidence: event.evidence } : {}),
         };
+  if (event.progress !== undefined) {
+    data.progress = event.progress;
+  }
   if (event.leaseSeconds !== undefined) {
     data.leaseSeconds = event.leaseSeconds;
   }

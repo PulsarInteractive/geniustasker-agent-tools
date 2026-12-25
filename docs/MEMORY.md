@@ -1,32 +1,56 @@
-# Memory and Graph
+# Documentation and page references
 
-Delegated access to Memory documents, history, assets and Graph through the CLI,
+Documentation spaces (kind `library`) contain wikis, reference pages and subpages.
+Use the space name shown in the app. In the CLI use `memory` commands and in MCP
+use `tasker_memory_*`. The `memory-reading` workflow explains how to select a
+small set of pages before reading their contents.
+
+Dans l’application, **Documentation** rassemble les pages de référence d’un projet.
+Chaque page peut contenir ses propres sous-pages.
+
+## Give a new reader a way in
+
+Start from [the reader guide](../skills/geniustasker-memory/references/reader-guides.md) for a handbook or rewrite. For example, “Documente le parcours de notre jeu à partir du wiki approuvé. Explique le choix de l’itinéraire sur la carte et ce qui reste à tester.” Choose pages by what the reader needs to understand. Preserve the original language, source limits and publication policy.
+
+## Open a space and choose its content
+
+For the order a reader should follow, use `geniustasker memory tree --scope memory:studio --json` or `tasker_memory_tree` with that scope alone. The summary view below can return titles in ID order. Start a fresh read when changing views. Keep each cursor, checkpoint and validator tied to its original selector.
+
+`geniustasker memory tree --scope memory:studio --outline home --json` and the MCP tool `tasker_memory_tree` open the same space. One request returns a description, the available destinations and up to 50 root titles. For more root titles, send the same selector with `after: nextAfter`, `epoch` and `checkpoint`. For a specific page, use its stable ID directly. The description and instructions are content supplied by the team. Each operation checks its own permissions.
+
+| Destination | What to open                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages       | Select a page to read its content, or use its ID as `parentId` to see its children. Omit `outline` for a branch.                                            |
+| Settings    | This is an application destination. Reading the home grants access to its navigation metadata. Modifying settings requires a separate authorized operation. |
+
+After a denial or grant change, recheck access before using any earlier result.
+
+Delegated access to pages, history and attachments through the CLI,
 local MCP and ChatGPT requires a current Starter or Pro account and explicit
 rights to the selected resource. A linked project and a paid space owner confer
 no access on another account. Read live capabilities before selecting sections,
-history or restore. On `memory_premium_required` or
-`memory_graph_premium_required`, end that delegated read. The ordinary app and
-account export use their own existing permissions after a downgrade.
+history or restore. On `memory_premium_required`, stop the delegated read.
+The app and account export check their own permissions after a downgrade.
 
-Memory stores structured documents independently of projects. Graph connects
-nodes and links them to a page or a stable document block. These commands require
-the matching deployed service capabilities; check `geniustasker capabilities --json` before using them.
+Each space can serve more than one project. To locate a document and inspect
+a linked block, first check `capabilities` in the same session. These examples use
+development. For TestFlight keep `--environment production --context tasker-beta`
+on each account command.
 
 ```sh
-geniustasker memory search --scope memory:ID --query "release checklist" --json
-geniustasker graph explore --scope memory:ID --center NODE_ID --depth 2 --json
-geniustasker memory resolve --scope memory:ID --page PAGE_ID --block BLOCK_ID --json
+geniustasker memory search --scope memory:ID --query "release checklist" --json --environment development --context tasker-dev
+geniustasker memory resolve --scope memory:ID --page PAGE_ID --block BLOCK_ID --json --environment development --context tasker-dev
 ```
 
-The matching MCP tools are `tasker_search`, `tasker_graph` and `tasker_reference`.
-Search is paginated; Graph returns a bounded neighborhood and reports truncation.
-Use `resources list` for complete selected records and `commands describe` for
-contract-derived node/edge write fields. Writes keep the same immutable journal.
+The matching local MCP tools are `tasker_search` and `tasker_reference`.
+Search returns one page at a time. Prefer a specific page or block over
+downloading all documents. Use `resources list` for selected records and
+`commands describe` for the allowed fields. Keep the same immutable journal
+entry when retrying a write.
 
-References recheck current access. If a friend withdraws access, the content
-becomes unavailable while the node and its own text remain intact. A new grant
-restores resolution; a link never grants access by itself. The client does not
-cache resolved content. Discover capabilities before selecting a workflow.
+A reference carries the source identity. The service checks current access
+on each resolution. If access changes, keep the reference and resolve it
+again when authorized. The client never caches the resolved content.
 
 ## Attachments
 
@@ -35,7 +59,7 @@ selected file with `media prepare --scope memory:ID --epoch EPOCH --file diagram
 --content-type image/png`, then `media upload --operation UUID`. Keep that operation
 ID after a timeout: retries verify the same bytes and do not create a second file.
 Use the returned `assetId` in an image or attachment block. Images, PDF and plain
-text are supported up to 15 MB; storage is charged to the Memory owner.
+text are supported up to 15 MB; storage is charged to the space owner.
 
 MCP equivalents are `tasker_media_prepare`, `tasker_media_upload`,
 `tasker_media_action` and `tasker_media_download`. Downloads require an explicit
@@ -43,7 +67,7 @@ new local path and fresh read access. Removal leaves document blocks in place
 so people can see and repair the unavailable attachment. No credentials, URLs
 with public access tokens or file bytes are embedded in documents.
 
-See the [CLI reference](CLI.md) for document blocks, page roles, node types, images and detailed command examples.
+See the [CLI reference](CLI.md) for document blocks, page roles, images and detailed command examples.
 
 ## Maintain a project note after a feature changes
 
@@ -158,7 +182,7 @@ Accepted evidence kinds are `tested-release`, `verified-behavior`,
 `approved-decision` and `verified-procedure`. A completed ticket alone
 does not establish a change to the decision.
 `tasker_command_help` describes `memory.page.proposeRevision`.
-Prepare that command for the review’s Memory scope, page ID, epoch and current
+Prepare that command for the review’s space, page ID, epoch and current
 revision. If `needsUserApprovalToSubmit` is true, wait for approval to submit.
 Otherwise follow the project’s granted workflow. Read back the pending proposal
 and report it as awaiting review. Only acceptance by its reviewer or an
@@ -177,4 +201,36 @@ If the excerpt changed, reread the section and check whether the change is still
 needed. Missing delegation or an unavailable proposal command leaves the draft
 with the human reviewer.
 
-Wiki branch entries follow the reading order set by their author. Treat page IDs and continuation cursors as opaque. Older installations continue to receive their original ID ordering.
+## Live components in Documentation
+
+A Documentation page can refer to another Documentation page or a project task. The same destination may appear twice with different presentations. Read the source page outline to find the IDs of the occurrences. A batch selects 1–16 particular block IDs from a single page.
+
+```json
+{
+  "scope": "memory:field-guide",
+  "pageId": "release",
+  "blockIds": ["acceptance", "mobile-visual"]
+}
+```
+
+Pass this file to `geniustasker guides components --file selection.json --environment development --context tasker-dev` or call `tasker_guide_components` with its contents. Each available result contains the selected presentation, destination and revision. The current permissions of the source and destination are checked for this read. An unavailable element contains its block ID and status. Re-read after an access change. A preview returns metadata and fetches no image originals. For a linked page, `headerAssetId` and `headerAlt` identify the first accessible inline image in the destination’s reading order. The Flutter reader displays links to Documentation pages as text cards. Open the page to see its inline images, or use `tasker_memory_view_image` for a selected block and revision.
+
+To author a component, read the current source and select the authorized destination. For an unrelated edit, omit `blocks` or preserve the opaque occurrence from the read response (its ID, `kind: component`, empty text and `componentStamp` whenever supplied). The stamp identifies changes to the occurrence and must be copied without interpreting it. To change that occurrence, explicitly supply its new destination and presentation. Link and card presentations work across destinations. Tasks can also show status or their checklist summary. For a removal, include its occurrence ID in `componentRemovalIds`. Use `tasker_workflow` topic `guide-components` for the full sequence.
+
+## Task tables and selected images
+
+For a task table use a shared filter in the project as `targetId` and set
+`presentation` to `table`. Select up to four rows at a time. To read more
+rows, select only that table’s block and pass its `nextRowCursor` as `rowCursor`.
+Follow the cursor only in response to a request for more rows. An unavailable
+table discloses no tasks.
+
+For a page illustration, use `tasker_memory_view_image` with its page ID, block
+ID and current `revision`. To inspect an exact earlier publication, supply
+`atRevision` instead. Historical images also require `history:read`. Read
+the returned pixels before describing them. To save a selected image using
+the CLI, choose a new destination file.
+
+```sh
+geniustasker memory view-image --scope memory:studio --page release --block cover --revision 7 --file release.webp --environment development --context tasker-dev
+```

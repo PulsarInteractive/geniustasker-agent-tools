@@ -7,28 +7,29 @@ Connect once in your browser, choose what your agent can access, and stay in con
 
 ## Get started
 
-Requires **Node.js 22.13+** and an approved GeniusTasker account.
+For ChatGPT, [connect the hosted server](docs/CHATGPT.md) and check one project before editing. The steps below are for a local CLI or MCP client.
+
+The CLI requires **Node.js 22.13+** and a GeniusTasker account with agent access enabled. App access and agent access are approved separately. For TestFlight, use the same version and production context as the bundled plugin. Check that the exact version is available on npm. If it is unavailable, the beta tag may still point to an older version.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@beta
-geniustasker auth login --context work
-geniustasker projects list --context work --json
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.29
+geniustasker auth login --environment production --context tasker-beta
+geniustasker whoami --environment production --context tasker-beta --json
+geniustasker capabilities --environment production --context tasker-beta --json
+geniustasker projects list --environment production --context tasker-beta --json
 ```
 
-Sign in in the browser, select your projects or memories, then approve the requested
-permissions. The terminal connects automatically. No token to copy.
-Installing the package does not grant application access.
+Sign in using the same account as in the app. For a first check, share one project you can already open and keep only `projects:read` and `tasks:read`. Review the selected permissions before approving. Verify the account with `whoami` and check the available collections and actions with `capabilities`. Never paste a token into chat.
 
-The beta CLI and bundled local MCP examples default to **development**.
-Production access is enabled for admitted accounts and is the environment used
-by TestFlight. To work with that data, use `--environment production` and a
-separate context at login and on subsequent commands and MCP configuration.
-See [environment selection](docs/CLI.md#install-and-connect); a context name
-alone does not change the environment.
+The standalone beta CLI defaults to development when you omit the environment. Keep the environment and context flags on every account command, including logout. [Developer setup](docs/INTEGRATIONS.md#development-with-codex) uses a separate session.
 
 ## Run your first mission
 
+For a concrete request such as “Fix the offline launch bug and track it in GeniusTasker,” the connected agent tracks the result in the matching ticket. It creates one if needed and authorized, then verifies the saved outcome. Questions such as “Why did we choose this approach?” stay read-only. Use `geniustasker workflow show --topic project-work --json` for the tracking rules.
+
 Ask your connected agent: “Show my GeniusTasker account, the project and what you can do there. Help me pick one ticket. Wait for my choice before starting.” In the CLI, `geniustasker workflow show --topic first-mission --json` opens the same guide. [Follow one ticket through verification](docs/FIRST_MISSION.md).
+
+Try “Draft a guide to this project for someone joining today. Use the approved wiki, walk through one real example and show which decisions are still open.” Start in [Documentation](skills/geniustasker-memory/SKILL.md). A [repository mirror](skills/geniustasker-documentation/SKILL.md) is a separate choice.
 
 ## What you can do
 
@@ -36,13 +37,21 @@ Ask your connected agent: “Show my GeniusTasker account, the project and what 
 | ------------------- | -------------------------------------------------------------- |
 | Projects & tasks    | Browse work, update tickets, record progress and read comments |
 | Agent collaboration | Ask for decisions, track replies and keep useful handoffs      |
-| Memory              | Search documents and read the pages you need                   |
-| Graph               | Explore connected ideas and resolve links to Memory content    |
+| Conversations       | Read private messages or send text and a file to a contact     |
+| Invitations         | Review an invitation or invite someone to a selected project   |
+| Documentation       | Find decisions and write illustrated project guides            |
 | Files               | Upload approved attachments and download selected files        |
 | Permissions         | Choose scopes, restrict agent profiles and revoke connections  |
 
 Availability follows your account, the permissions you approve and the service's
-current capabilities. [Memory & Graph guide](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/MEMORY.md).
+current capabilities. [Documentation guide](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/MEMORY.md).
+
+In ChatGPT or local MCP, try “Show my pending project invitations and wait
+for my decision.” [Private conversations and invitations](docs/COLLABORATION.md)
+require explicit permissions on the selected resources. Existing connections
+keep their original access. Confirm the recipient and action before sending
+or answering an invitation. [Notification choices](docs/PERSONAL_SETTINGS.md)
+control alerts separately.
 
 In a terminal, the CLI checks for a newer release at most once per UTC day and
 installed version. It never installs automatically. Use `geniustasker update check
@@ -59,7 +68,15 @@ For a stdio MCP host, use this after signing in:
   "mcpServers": {
     "geniustasker": {
       "command": "npx",
-      "args": ["-y", "@pulsarinteractive/geniustasker@0.1.0-beta.20", "mcp", "--context", "work"]
+      "args": [
+        "-y",
+        "@pulsarinteractive/geniustasker@0.1.0-beta.29",
+        "mcp",
+        "--environment",
+        "production",
+        "--context",
+        "tasker-beta"
+      ]
     }
   }
 }
@@ -76,7 +93,7 @@ explains the available local integration and hosted integration status.
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | [CLI reference](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/CLI.md)                           | Commands, browser login, remote terminals and troubleshooting |
 | [Usage limits](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/LIMITS.md)                         | Plan limits, shared account quotas and safe retries           |
-| [Memory & Graph](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/MEMORY.md)                       | Documents, links, attachments and access changes              |
+| [Documentation](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/MEMORY.md)                        | Documents, links, attachments and access changes              |
 | [Repository documentation](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/docs/DOCUMENTATION_SYNC.md) | Source selection, Markdown snapshots and freshness            |
 | [Security](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/SECURITY.md)                                | Credential handling and reporting a vulnerability             |
 | [Contributing](https://github.com/PulsarInteractive/geniustasker-agent-tools/blob/main/CONTRIBUTING.md)                        | Local development, tests and contribution guidelines          |

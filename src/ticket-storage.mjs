@@ -1,6 +1,8 @@
 import * as z from 'zod/v4';
 import catalog from '../remote/tool-catalog.json' with { type: 'json' };
 import { fail } from './errors.mjs';
+import { randomUUID } from 'node:crypto';
+import { attachmentPreview, attachmentReceipt } from './attachment-receipt.mjs';
 
 export const ticketStorageTools = new Map(
   catalog
@@ -35,14 +37,15 @@ export async function ticketStorageRequest(client, command, input) {
   ) {
     fail('invalid_arguments', 'Estimate exactly one task or attachment.');
   }
-  if (
-    tool.write &&
-    (data.action === 'remove' ? data.assetId !== undefined : data.assetId === undefined)
-  ) {
+  if (command === 'attachment preview' && data.action !== 'add' && !data.attachmentId) {
     fail(
       'invalid_arguments',
-      'Add or replace needs a published asset. Removal needs the existing attachment ID only.',
+      'Use the selected attachmentId for a replacement or removal. With storage:read, find it in tasker_storage_files.',
     );
+  }
+  const preview = command === 'attachment preview';
+  if (preview && data.attachmentId === undefined) {
+    data.attachmentId = randomUUID();
   }
   const result =
     tool.method === 'POST'
@@ -52,16 +55,29 @@ export async function ticketStorageRequest(client, command, input) {
           token: await client.accessToken(),
         })
       : await client.get(tool.route, data);
-  if (
-    tool.write &&
-    (result?.operationId !== data.operationId ||
-      result.attachmentId !== data.attachmentId ||
-      typeof result.revision !== 'string' ||
-      !Number.isSafeInteger(result.releasedBytes) ||
-      result.releasedBytes < 0 ||
-      typeof result.pendingRelease !== 'boolean')
-  ) {
-    fail('invalid_response', 'The server receipt did not match the selected attachment operation.');
+  if (preview) {
+    const target = attachmentPreview(data, result, () => ({
+      operationId: randomUUID(),
+      issuedAt: Date.now(),
+    }));
+    if (!target) {
+      fail('invalid_response', 'Check the ticket and preview the file again before uploading.', {
+        execution: 'not_started',
+      });
+    }
+    return target;
   }
-  return result;
+  if (!tool.write) {
+    return result;
+  }
+  const receipt = attachmentReceipt(data, result);
+  if (!receipt) {
+    fail('invalid_response', 'The selected ticket attachment could not be verified.', {
+      execution: 'unknown',
+      retryable: true,
+      remediation:
+        'Retry the same attachment action with all the original fields. Do not start a new upload or operation.',
+    });
+  }
+  return receipt;
 }

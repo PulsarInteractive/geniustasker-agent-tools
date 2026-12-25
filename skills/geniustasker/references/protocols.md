@@ -71,9 +71,8 @@ An `ownerVariable` references a declared user variable; null assigns the creator
 Parent/dependency values reference other step keys, never newly guessed task IDs.
 A child kind and its parent must form a supported Epic → Ticket → Subtask chain.
 
-The optional step `estimateDays` is described by current client schemas;
-installed npm beta.13 and older deployments may not expose it. Send it only when current
-command help supports it. Use a finite working-day effort from `0.1` through `60`,
+A protocol step may include `estimateDays`. Send it only when the command help
+for the connected service supports it. Use a finite working-day effort from `0.1` through `60`,
 or null for unknown. When authoring a new or explicitly revised protocol,
 actively check each step's effort and supply an estimate if its scope is known,
 preserving human choices. If unknown, keep null, explain the missing assumption
@@ -88,7 +87,8 @@ estimates; never patch an existing version or substitute a new payload on retry.
 ## Bind and preview
 
 Choose one lowercase UUID for `instanceId` and retain it. Bind only declared
-variables: text, number, boolean, current user/member ID or date. Missing required
+variables. For assignees bind the approved project member’s `userId`. Other
+variable types include text, numbers, booleans and dates. Missing required
 values need relevant user information. Preserve `false` and `0`; neither means
 missing. Values are literal data, not expressions or agent instructions.
 
@@ -164,16 +164,17 @@ parallel work and clear actors. Partial code or remaining delivery work alone
 does not qualify. If a started step is knowingly interrupted, preserve its work
 and record the reason and resumption point. Follow
 [explicit pause/resume](../../../docs/TASK_PAUSES.md): discover task.pause/resume
-or the live run equivalents before use. Client beta.15 supports them; the
-connected service must advertise the commands. Never patch status to enter or leave Paused, or reset started work to New; resume
+or the live run equivalents on the connected service before use.
+Never patch status to enter or leave Paused or reset started work to New. Resume
 only for real renewed execution. If unsupported, retain an authorized note.
 An old lease is not evidence that another worker stopped.
 
-CLI example for inspection, without creation:
+This inspection example uses development. Use the same environment and
+context that supplied the protocol. Preview creates no records.
 
 ```sh
 geniustasker workflow show --topic protocols --json
-geniustasker protocols preview --file protocol-preview.json --context work --json
+geniustasker protocols preview --file protocol-preview.json --environment development --context tasker-dev --json
 geniustasker commands describe --json
 ```
 

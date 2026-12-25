@@ -1,8 +1,6 @@
 # Small steps within a task
 
-Client beta.15 supports checklist commands and bounded reads. Discover the
-connected service's `checklist` collection and supported commands first; client
-installation alone does not establish server rollout.
+Check for the `checklist` collection and its commands on the connected service.
 Use the normal task read/write grants and current project rights; a checklist
 does not grant access to another task or bypass its agent claim.
 
@@ -101,8 +99,10 @@ progress explicitly within the authorized work; never imply the checkbox
 performed a reopening. Paused tasks keep their reason, next steps and pause time
 through checklist edits, even when the checklist reaches 100%.
 
-Checking a case records that small step only. It gives no XP or push, and 100%
-does not mark the task Done. Editing, checking, moving or clearing a checklist
+Checking a case records a step and grants no XP. A final check after earlier
+work can be a milestone. A lone check, a removed pending item, a reversed
+check or completed children cannot establish that the parent is finished.
+Even 100% does not mark the task Done. Editing, checking, moving or clearing a checklist
 does not start, resume, unlock, reopen or move Paused work to New. Leave actual
 progress and blockers intact; complete the task separately only after verifying
 its intended outcome and acceptance criteria.

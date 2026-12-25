@@ -107,11 +107,10 @@ local plugin manifest must not imply that endpoint already exists.
 
 ## Focused knowledge reads
 
-`knowledge.mjs` validates bounded search, Graph neighborhood and reference inputs
+`knowledge.mjs` validates bounded page searches and reference inputs
 for both CLI and MCP. It checks response scope/shape, never follows cursors
-automatically and never persists linked Memory content. `truncated` is an explicit
-partial graph, not evidence that omitted nodes or relations do not exist. Target
-permissions remain server-owned and independent of access to the referring graph.
+automatically and never persists resolved page content. Resolve each linked
+page or block with the caller’s current access before relying on its contents.
 
 ## Conditional resource cache
 
@@ -132,9 +131,8 @@ one tool call cannot mutate another caller's cached result.
 `documentation.mjs` validates the bounded tree and Markdown APIs. The sync
 orchestrator keeps the selection independent of projects, compares descendant
 versions, retrieves changed documents, verifies media and rechecks source
-contexts before commit. `documentation-graph.mjs` maintains qualified Graph
-records through incremental cursors and portable chunks of at most 100 records.
-References do not materialize another Memory's private source bodies.
+contexts before commit. An export that includes retired data remains intact.
+References carry source identities without copying private page bodies.
 
 `documentation-store.mjs` owns only the configured destination's `content/`
 subdirectory. A manifest records hashes and provenance. Local edits, unknown

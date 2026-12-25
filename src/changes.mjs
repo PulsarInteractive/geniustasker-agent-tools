@@ -4,13 +4,18 @@ import { AgentClient } from './client.mjs';
 import { Transport } from './transport.mjs';
 import catalog from './command-catalog.mjs';
 import { fail } from './errors.mjs';
-import { resourceScopeSchema, taskStateSchema, validateResourceScope } from './resources.mjs';
+import {
+  resourceCollectionSchema,
+  resourceScopeSchema,
+  taskStateSchema,
+  validateResourceScope,
+} from './resources.mjs';
 import { taskAvailabilitySchema, validTaskAvailabilityPage } from './task-availability.mjs';
 
 export const changesSchema = z
   .object({
     scope: resourceScopeSchema,
-    collection: z.string().min(1).max(32),
+    collection: resourceCollectionSchema,
     cursor: z.string().min(1).max(4096),
     taskState: taskStateSchema.optional(),
   })

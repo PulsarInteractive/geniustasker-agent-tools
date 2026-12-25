@@ -64,11 +64,18 @@ export function consentUrl(value, origin) {
   } catch {
     fail('invalid_response', 'Invalid consent URL.');
   }
+  // The issuer sends the primary .io URL. The app also serves the .cloud alias.
   const expected =
     origin === ORIGINS.production
-      ? 'https://app-geniustasker.pulsarinteractive.cloud'
+      ? [
+          'https://app-geniustasker.pulsarinteractive.io',
+          'https://app-geniustasker.pulsarinteractive.cloud',
+        ]
       : origin === ORIGINS.development
-        ? 'https://dev-app-geniustasker.pulsarinteractive.cloud'
+        ? [
+            'https://dev-app-geniustasker.pulsarinteractive.io',
+            'https://dev-app-geniustasker.pulsarinteractive.cloud',
+          ]
         : null;
   if (
     url.username ||
@@ -76,7 +83,7 @@ export function consentUrl(value, origin) {
     url.hash ||
     url.pathname !== '/agents/connect' ||
     (expected
-      ? url.origin !== expected
+      ? !expected.includes(url.origin)
       : url.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname))
   ) {
     fail('invalid_response', 'The consent URL is not a trusted GeniusTasker application.');

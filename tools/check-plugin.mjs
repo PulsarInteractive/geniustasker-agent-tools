@@ -26,14 +26,25 @@ const spec = `${pkg.name}@${pkg.version}`;
 assert.deepEqual(mcp.mcpServers.geniustasker, {
   type: 'stdio',
   command: 'npx',
-  args: ['-y', spec, 'mcp', '--context', 'work'],
+  args: ['-y', spec, 'mcp', '--environment', 'production', '--context', 'tasker-beta'],
 });
 assert.ok(fs.readFileSync(root + 'src/mcp.mjs', 'utf8').includes(`version: '${pkg.version}'`));
-assert.equal(read('examples/mcp.json').mcpServers.geniustasker.args[1], spec);
-assert.ok(fs.readFileSync(root + 'examples/codex.toml', 'utf8').includes(spec));
+const { command, args } = mcp.mcpServers.geniustasker;
+assert.deepEqual(read('examples/mcp.json').mcpServers.geniustasker, { command, args });
+const codex = fs.readFileSync(root + 'examples/codex.toml', 'utf8');
+assert.match(codex, /^\[mcp_servers\.geniustasker\]\s*command = "npx"\s*args = \[[^\]]+\]\s*$/);
+assert.deepEqual(JSON.parse(codex.match(/^args = (\[.*\])$/m)[1]), args);
+for (const name of ['README.md', 'docs/CLI.md']) {
+  const example = fs
+    .readFileSync(root + name, 'utf8')
+    .match(/```json\s*(\{[\s\S]*?"mcpServers"[\s\S]*?\})\s*```/);
+  assert.ok(example, 'Missing MCP example in ' + name);
+  assert.deepEqual(JSON.parse(example[1]).mcpServers.geniustasker, { command, args });
+}
 const market = read('.agents/plugins/marketplace.json');
 assert.equal(market.plugins[0].source.path, './');
 assert.equal(market.plugins[0].name, plugin.name);
+const menuNames = new Set();
 for (const entry of fs
   .readdirSync(root + 'skills', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())) {
@@ -42,7 +53,14 @@ for (const entry of fs
     skill = fs.readFileSync(base + 'SKILL.md', 'utf8');
   assert.ok(skill.startsWith(`---\nname: ${name}\ndescription: `));
   assert.ok(skill.includes('\n---\n'));
-  assert.ok(fs.readFileSync(base + 'agents/openai.yaml', 'utf8').includes('$' + name));
+  const metadata = fs.readFileSync(base + 'agents/openai.yaml', 'utf8');
+  assert.ok(metadata.includes('$' + name));
+  const label = metadata
+    .match(/^\s*display_name:\s*['"]?([^'"\r\n]+)['"]?\s*$/m)?.[1]
+    .trim()
+    .toLowerCase();
+  assert.ok(label && !menuNames.has(label), 'Missing or duplicate skill menu label in ' + name);
+  menuNames.add(label);
   for (const match of skill.matchAll(/\]\((references\/[^)]+)\)/g)) {
     assert.ok(fs.existsSync(base + match[1]), 'Missing skill reference');
   }

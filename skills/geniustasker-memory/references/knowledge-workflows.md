@@ -18,19 +18,12 @@ bounded page. If the result is insufficient, refine the words or make another
 targeted call. Each call has normal authorization and usage accounting; do not
 simulate an unlimited search with parallel calls over every Memory.
 
-## Explore Graph progressively
+## Read the referenced page
 
-Use node search or `nodeIndex` to find a starting node. Call `tasker_graph` with
-that `center` and depth 1; expand to depth 2 or 3 only when the question needs it.
-A truncated response does not prove that omitted relationships do not exist.
-Use typed nodes and relations, keep uncertainty explicit, and read the current
-full node before editing it.
-
-Resolve linked content with `tasker_reference` using its target scope, page ID
-and optional block ID. Graph access never grants access to a friend's Memory.
-When that access disappears, keep the node, its own notes and its relations.
-Do not replace missing content with an older private copy. Resolve again when
-access returns.
+Use `tasker_reference` with the destination scope, page ID and optional block ID.
+Each reference needs its own current access. If that access disappears, preserve
+the link and any user-authored text. Resolve it again after access returns.
+Never replace missing content with a stale private copy.
 
 ## Maintain a collection incrementally
 
@@ -69,7 +62,7 @@ other's older update stale, even when their intended changes affect different
 blocks. There is no automatic document merge and no exclusive Memory run lease.
 Use separate profiles for attribution, not to avoid limits or gain access.
 
-1. Read the full page or node and retain its epoch, revision and stable block IDs.
+1. Read the full page and retain its epoch, revision and stable block IDs.
    Identify the requested change separately from the rest of the document.
 2. Prepare one immutable operation. After a timeout, establish that operation's
    outcome before sending any replacement; a fresh read alone cannot settle an
@@ -88,7 +81,7 @@ Use separate profiles for attribution, not to avoid limits or gain access.
 `sourceId`, `authority`, `provenance` and `metadataJson` describe the content;
 they are not verified identity, permission or proof of factual correctness.
 Preserve original attribution and distinguish evidence from a new proposal.
-The read-only `lastAgentActor`, when available on a page, node or edge, identifies
+The read-only `lastAgentActor`, when available on a page, identifies
 the server-verified latest agent editor (`ownerId`, `profileId`, `profileName`).
 Never send or forge it in an edit. A human edit clears it; an older record without
 the field has unknown agent attribution, not proof of human authorship. This

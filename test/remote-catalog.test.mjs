@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv';
+import { toJSONSchema } from 'zod/v4';
+import { collaborationSchemas, collaborationTools } from '../src/collaboration.mjs';
 const tools = JSON.parse(await readFile(new URL('../remote/tool-catalog.json', import.meta.url)));
 test('remote catalogue has bounded explicit schemas and honest write annotations', () => {
   assert.equal(new Set(tools.map((t) => t.name)).size, tools.length);
@@ -23,7 +25,16 @@ test('remote catalogue has bounded explicit schemas and honest write annotations
         tool.destructive,
         tool.name.startsWith('tasker_feedback_')
           ? tool.name.endsWith('_media_remove')
-          : tool.name !== 'tasker_attachment_add',
+          : ![
+              'tasker_attachment_add',
+              'tasker_send_invitation',
+              'tasker_send_message',
+              'tasker_coach_update',
+              'tasker_notification_update',
+              'tasker_notification_filter',
+              'tasker_edit_task_follow',
+            ].includes(tool.name) && !tool.name.endsWith('_cleanup_preview'),
+        tool.name,
       );
     }
     assert.ok(!tool.route || /^[a-z]+(?:[-/][a-z]+)*$/.test(tool.route));
@@ -42,16 +53,43 @@ test('remote catalogue has bounded explicit schemas and honest write annotations
   assert.ok(!tools.some((t) => /upload|local|profile|permission/.test(t.name)));
 });
 
+test('hosted conversations and invitations match local fields, grants and routes', () => {
+  for (const local of collaborationTools) {
+    const host = tools.find((tool) => tool.name === local.name);
+    assert.ok(host, local.name);
+    for (const key of ['route', 'scopes', 'write', 'destructive']) {
+      assert.deepEqual(host[key], local[key], `${local.name}.${key}`);
+    }
+    assert.equal(host.method ?? 'GET', local.method, local.name);
+    const schema = toJSONSchema(collaborationSchemas[local.name], { io: 'input' });
+    assert.deepEqual(
+      Object.keys(host.inputSchema.properties).sort(),
+      Object.keys(schema.properties).sort(),
+      local.name,
+    );
+    assert.deepEqual(
+      new Set(host.inputSchema.required ?? []),
+      new Set(schema.required ?? []),
+      local.name,
+    );
+  }
+});
+
 test('every command can request its exact permission without unrelated write grants', async () => {
   const { default: catalog } = await import('../src/command-catalog.mjs');
   for (const [kind, command] of Object.entries(catalog.commands)) {
     const tool = tools.find(
       (candidate) =>
+        candidate.route === 'commands' &&
         candidate.name.includes('_edit_') &&
         candidate.inputSchema.properties.kind.enum.includes(kind),
     );
     assert.ok(tool, kind);
-    assert.deepEqual(tool.scopes, [command.permission], kind);
+    assert.deepEqual(
+      tool.scopes,
+      kind === 'task.follow' ? ['tasks:read', 'tasks:follow'] : [command.permission],
+      kind,
+    );
     assert.equal(tool.route, 'commands');
     for (const accepted of tool.inputSchema.properties.kind.enum) {
       assert.equal(catalog.commands[accepted].permission, command.permission);
@@ -73,10 +111,58 @@ test('every command can request its exact permission without unrelated write gra
     );
     assert.equal(validate({ ...input, kind: other }), false, `${kind} must reject ${other}`);
   }
-  for (const tool of tools.filter((candidate) => candidate.name.includes('_coach_'))) {
-    assert.ok(tool.scopes.includes('coaching:write'));
-    assert.equal(tool.route, 'commands');
-    assert.equal(tool.write, true);
+});
+
+test('text readers require the same single-file selection and grants as their image peers', () => {
+  for (const kind of ['ticket', 'project']) {
+    const name = 'tasker_' + kind + '_view_';
+    const text = tools.find((tool) => tool.name === name + 'text');
+    const image = tools.find((tool) => tool.name === name + 'image');
+    assert.ok(text, name + 'text');
+    assert.deepEqual(text.inputSchema, image.inputSchema);
+    assert.deepEqual(text.scopes, image.scopes);
+    assert.equal(text.write, false);
+    assert.ok(!text.destructive);
+  }
+});
+
+test('personal preferences, project files and ticket search have distinct read and write grants', () => {
+  for (const [name, route, scopes, write] of [
+    ['tasker_task_search', 'tasks/search', ['tasks:read'], false],
+    ['tasker_project_files', 'project/files', ['projects:read', 'projectfiles:read'], false],
+    ['tasker_project_view_image', undefined, ['projects:read', 'projectfiles:read'], false],
+    ['tasker_coach_settings', 'coach/settings', ['coach:read'], false],
+    ['tasker_coach_update', 'coach/settings', ['coach:read', 'coach:write'], true],
+    [
+      'tasker_notification_filter',
+      'notification/filter',
+      ['notifications:read', 'notifications:write'],
+      true,
+    ],
+    ['tasker_notification_settings', 'notification/settings', ['notifications:read'], false],
+    [
+      'tasker_notification_update',
+      'notification/settings',
+      ['notifications:read', 'notifications:write'],
+      true,
+    ],
+  ]) {
+    const tool = tools.find((candidate) => candidate.name === name);
+    assert.ok(tool, name);
+    assert.deepEqual(tool.scopes, scopes, name);
+    assert.equal(tool.route, route, name);
+    assert.equal(tool.write, write, name);
+    assert.equal(tool.destructive, false, name);
+    if (route?.endsWith('/settings') || route === 'notification/filter') {
+      const fields = tool.inputSchema.properties;
+      assert.equal(Object.hasOwn(fields, 'scope'), false);
+      assert.equal(Object.hasOwn(fields, 'userId'), false);
+      if (write) {
+        assert.equal(tool.method, 'POST');
+      } else {
+        assert.deepEqual(fields, {});
+      }
+    }
   }
 });
 

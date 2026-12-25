@@ -18,9 +18,9 @@ be paused or archived while their source is archived, as explained below.
 `metricId` cannot change on an existing goal.
 
 ```sh
-geniustasker metrics list --scope project:PROJECT --id METRIC_UUID --json
-geniustasker metrics list --scope project:PROJECT --collection metricGoals --json
-geniustasker metrics list --scope personal:OWNER --collection personalMetricGoals --id GOAL_UUID --json
+geniustasker metrics list --scope project:PROJECT --id METRIC_UUID --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --collection metricGoals --json --environment development --context tasker-dev
+geniustasker metrics list --scope personal:OWNER --collection personalMetricGoals --id GOAL_UUID --json --environment development --context tasker-dev
 geniustasker commands describe --kind metric.goal.create --json
 geniustasker workflow show --topic metrics --json
 ```

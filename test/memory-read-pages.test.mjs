@@ -394,6 +394,55 @@ test('CLI and real MCP SDK expose the same editorial previews and review the sel
   const choice = await send('template', { family: 'music', language: 'fr', page: 'recording' });
   assert.equal(choice.structuredContent.data.title, 'Configuration d’enregistrement');
   assert.equal(calls.length, 0);
+  for (const [family, expected] of Object.entries({
+    game: ['overview', 'map', 'characters', 'business', 'mechanic'],
+    product: ['overview', 'business', 'walkthrough', 'feature'],
+    music: ['overview', 'release', 'track'],
+    freeform: ['guide', 'decision', 'note'],
+  })) {
+    for (const language of ['fr', 'en']) {
+      const base = { family, language };
+      const { pages, applied } = (await send('template', base)).structuredContent.data;
+      assert.equal(applied, false);
+      assert.equal(new Set(pages.map((item) => item.key)).size, pages.length);
+      for (const key of expected) {
+        assert.ok(pages.some((x) => x.key === key));
+      }
+      for (const listed of pages) {
+        const input = { ...base, page: listed.key };
+        const preview = (await send('template', input)).structuredContent.data;
+        assert.equal(preview.applied, false);
+        assert.equal(preview.title, listed.title);
+        assert.equal(preview.page, input.page);
+        if (input.page !== 'note') {
+          assert.ok(preview.suggestedHeadings.length >= 2);
+          assert.equal(new Set(preview.suggestedHeadings).size, preview.suggestedHeadings.length);
+        }
+        let stdout = '';
+        const status = await main(
+          [
+            'memory',
+            'template',
+            '--family',
+            family,
+            '--language',
+            language,
+            '--page',
+            input.page,
+            '--json',
+          ],
+          {
+            stdout: { write: (chunk) => (stdout += chunk) },
+            stderr: { write: () => {} },
+            fetchImpl: () => assert.fail('guide previews are local and read-only'),
+          },
+        );
+        assert.equal(status, 0);
+        assert.deepEqual(JSON.parse(stdout).data, preview);
+      }
+    }
+  }
+  assert.equal(calls.length, 0);
   const m = await send('read_pages', selection(3));
   assert.equal(m.isError, undefined);
   assert.equal(m.structuredContent.data.complete, 3);

@@ -26,6 +26,60 @@ const receipt = (input) => ({
   affectedCollections: ['tasks'],
 });
 
+test('ticket questions require real context and a bounded audience before submission', () => {
+  const data = {
+    task: 't',
+    question: 'Which review?',
+    answerKind: 'Text',
+    eligibleUsers: ['jane'],
+    closesAt: new Date(Date.now() + 3600000).toISOString(),
+  };
+  const send = (patch) =>
+    validateCommand({
+      ...draft(),
+      kind: 'question.create',
+      operationId: randomUUID(),
+      issuedAt: Date.now(),
+      data: { ...data, ...patch },
+    });
+  const full = Array.from({ length: 50 }, (_, i) => 'member-' + i);
+  assert.equal(send({ eligibleUsers: full }).kind, 'question.create');
+  assert.equal(send({ answerKind: 'YesNo', anonymous: true }).kind, 'question.create');
+  assert.equal(send({ answerKind: 'Choices', options: ['A', 'B'] }).kind, 'question.create');
+  for (const patch of [
+    { eligibleUsers: [] },
+    { eligibleUsers: [...full, 'other'] },
+    { eligibleUsers: ['jane', 'jane'] },
+    { task: '' },
+    { closesAt: 'no' },
+    { anonymous: true },
+    { answerKind: 'Choices', options: ['A', 'a '] },
+    { answerKind: 'YesNo', options: ['A', 'B'] },
+  ]) {
+    assert.throws(() => send(patch), { code: 'invalid_arguments' });
+  }
+});
+
+test('recurrences accept minutes and cannot set the task day estimate', () => {
+  for (const kind of ['schedule.create', 'schedule.update']) {
+    const command = {
+      ...draft(),
+      kind,
+      operationId: randomUUID(),
+      issuedAt: Date.now(),
+      expectedRevision: kind === 'schedule.create' ? null : '7',
+    };
+    const check = (data) => validateCommand({ ...command, data });
+    for (const occurrenceMinutes of [null, 1, 15, 30, 240, 10080]) {
+      assert.equal(check({ occurrenceMinutes }).data.occurrenceMinutes, occurrenceMinutes);
+    }
+    for (const occurrenceMinutes of ['15', 0, 0.1, 10081]) {
+      assert.throws(() => check({ occurrenceMinutes }));
+    }
+    assert.throws(() => check({ estimateDays: 2 }));
+  }
+});
+
 test('project tag commands use revisions and cannot carry task or server-owned fields', () => {
   const command = {
     ...draft(),
@@ -258,8 +312,11 @@ test('knowledge fields permit page restrictions and images without membership es
   };
   for (const [kind, data] of [
     [
-      'memory.node.create',
-      { title: 'Companion', detailLevel: 'identity', imageAssetId: randomUUID() },
+      'memory.page.create',
+      {
+        title: 'Companion',
+        blocks: [{ id: 'one', kind: 'image', assetId: randomUUID(), text: '' }],
+      },
     ],
     ['memory.page.create', { title: 'Plan', visibility: 'restricted', readRoles: ['finance'] }],
     ['memory.update', { contentRoles: [{ id: 'finance', name: 'Finance' }] }],

@@ -65,6 +65,38 @@ test('hosted generic and permission-specific discovery include runs without expo
   }
 });
 
+test('a local run.patch draft needs both revisions and an actual task edit before preparation', async (t) => {
+  const f = await fixture(t, () => assert.fail('Preparation must stay local'));
+  const journal = new CommandJournal(f.client);
+  const draft = {
+    scope: 'project:work',
+    epoch: 'current-epoch',
+    id: crypto.randomUUID(),
+    kind: 'run.patch',
+    expectedRevision: '3',
+    data: { taskRevision: '8', patch: { status: 'Done' } },
+  };
+  for (const change of [
+    { data: { ...draft.data, patch: { status: 'Completed' } } },
+    { data: { ...draft.data, patch: {} } },
+    { data: { patch: draft.data.patch } },
+    { expectedRevision: null },
+  ]) {
+    await assert.rejects(journal.prepare({ ...draft, ...change }), (error) => {
+      assert.equal(error.code, 'invalid_arguments');
+      assert.equal(error.details.execution, 'not_started');
+      assert.match(error.message, /expectedRevision/);
+      assert.match(error.message, /taskRevision/);
+      assert.match(error.remediation, /tasker_command_help/);
+      return true;
+    });
+  }
+  const prepared = await journal.prepare(draft);
+  assert.equal(prepared.request.expectedRevision, '3');
+  assert.deepEqual(prepared.request.data, draft.data);
+  assert.equal((await journal.inspect(prepared.operationId)).state, 'prepared');
+});
+
 test('the ordinary immutable journal sends run commands individually and keeps run/task revisions distinct', async (t) => {
   const runId = crypto.randomUUID(),
     task = 'task-a',

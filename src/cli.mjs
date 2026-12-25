@@ -1,3 +1,4 @@
+import { spaceCommands, spaceRequest } from './space-components.mjs';
 import { withFeedbackDiscovery } from './presentation.mjs';
 import {
   readFeedbackCapabilities,
@@ -20,7 +21,14 @@ import {
   reviewProjectMemory,
   previewMemoryTemplate,
 } from './memory-editorial.mjs';
+import { pageDraftRequest } from './page-drafts.mjs';
 import { memoryHistoryRequest } from './memory-history.mjs';
+import {
+  scopedStorageTools,
+  scopedStorageCommands,
+  scopedStorageToolFor,
+  clientStorageRequest,
+} from './storage-resources.mjs';
 import { readMemoryPages } from './memory-read-pages.mjs';
 import { workflow, workflowTopics } from './workflows.mjs';
 import { readFile } from 'node:fs/promises';
@@ -38,17 +46,57 @@ import { CommandJournal, describeCommands, commandHelp, readCommandFile } from '
 import { AgentProfiles } from './profiles.mjs';
 import { readChanges, watchChanges } from './changes.mjs';
 import { readMemoryTree, readMemoryMarkdown } from './documentation.mjs';
-import { searchMemory, exploreGraph, resolveMemory } from './knowledge.mjs';
+import { searchMemory, resolveMemory } from './knowledge.mjs';
 import { previewProtocol } from './protocols.mjs';
 import { readIntents, previewIntent } from './intents.mjs';
 import { reportRunEvent } from './run-events.mjs';
 import { readResources, readMetrics } from './resources.mjs';
-import { MediaJournal, mediaAction, downloadMedia, compareMedia } from './media.mjs';
+import { searchTasks } from './task-search.mjs';
+import { readCoachSettings } from './coach-settings.mjs';
+import { readProjectFiles } from './project-files.mjs';
+import { readProjectText, readTicketText } from './attachment-text.mjs';
+import {
+  readNotificationSettings,
+  updateNotification,
+  updateProgressFilter,
+} from './notification-settings.mjs';
+import {
+  MediaJournal,
+  mediaAction,
+  downloadMedia,
+  downloadPageImage,
+  compareMedia,
+} from './media.mjs';
 import { fail, safeError, exitCode } from './errors.mjs';
 import { checkUpdate, installUpdate, maybeNotifyUpdate } from './update.mjs';
 import { acquireRuntime } from './update-runtime.mjs';
 
 export const commands = {
+  'notifications settings': {
+    summary:
+      'Read personal choices, generations and progress filters with notifications:read when notificationSettingsRead is true. Null means unset. Check following for ticket_comments and ticket_updates. projects covers assignments only. mentions and project_questions are separate. Delegated alerts also need agent_activity. Never promise device delivery.',
+    options: [],
+  },
+  'notifications update': {
+    summary:
+      'When notificationSettingsWrite is true, change only the requested account choice with notifications:read and notifications:write. Copy its current generation into expectedGeneration. Recheck conflicts or uncertain replies. A follow request never changes these choices.',
+    options: ['file'],
+  },
+  'notifications filter': {
+    summary:
+      'When notificationSettingsWrite is true, change a requested progress filter from JSON. Read progress.epoch and progress.revision first. Leave category choices unchanged.',
+    options: ['file'],
+  },
+  'coach settings': {
+    summary:
+      'Read the connected account’s personal Coach preferences and portrait with coach:read when coachSettingsRead is true. No project scope.',
+    options: [],
+  },
+  'coach update': {
+    summary:
+      'When coachSettingsWrite is true, apply one requested tone, positive moments or portrait change from JSON with coach:read and coach:write. Read settings first and preserve the operation ID for recovery.',
+    options: ['file'],
+  },
   'feedback capabilities': {
     summary: 'Read private feedback eligibility, current epoch and image limits.',
     options: [],
@@ -109,12 +157,14 @@ export const commands = {
     options: ['channel'],
   },
   'workflow show': {
-    summary: 'Read a reviewed workflow guide offline.',
+    summary:
+      'Read an offline guide. Start with project-work. Choose planning for ticket fields and dependencies, checklist for checks on one result, or memory-editorial for Documentation changes.',
     options: ['topic'],
     topics: workflowTopics,
   },
   'auth login': {
-    summary: 'Open browser sign-in and choose access. No tutorial or token to copy.',
+    summary:
+      'Sign in and choose resources and permissions in the browser. Review preselected writes. Start with one project and read access. Personal preferences require explicit personal access.',
     options: ['flow', 'browser', 'no-browser', 'scope', 'interactive'],
   },
   'auth logout': {
@@ -124,7 +174,8 @@ export const commands = {
   'auth status': { summary: 'Read current server identity and permission ceiling.', options: [] },
   whoami: { summary: 'Read current server identity.', options: [] },
   capabilities: {
-    summary: 'Discover collections, fields, limits and write availability.',
+    summary:
+      'Check the active profile’s collections, commands and feature flags. A permission or writesAvailable alone cannot confirm access to a specific action or record.',
     options: [],
   },
   'profiles list': {
@@ -160,23 +211,30 @@ export const commands = {
     options: ['scope', 'id', 'file'],
   },
   'media prepare': {
-    summary: 'Prepare a local private attachment; retain its operation ID.',
-    options: ['scope', 'file', 'content-type', 'epoch'],
+    summary:
+      'Check mediaUploadAvailable for Documentation or projectFileAdd for a standalone project file. For a project, supply its epoch and content type and omit purpose.',
+    options: ['scope', 'file', 'content-type', 'epoch', 'purpose'],
   },
   'media upload': {
     summary: 'Upload or safely retry the prepared operation.',
     options: ['operation'],
   },
   'media action': {
-    summary: 'Inspect, publish, cancel or remove a private attachment.',
+    summary: 'Inspect, publish or cancel an upload. Removal applies only to Documentation.',
     options: ['scope', 'owner', 'id', 'action'],
   },
+  'media view-text': {
+    summary:
+      'Read one explicitly requested UTF-8 .txt file up to 16 KiB. Use --scope project:ID and --id ASSET with --task-id TASK for a ticket (ticketTextRead) or --source project --owner OWNER for a shared file (projectTextRead). Returns up to 4,000 characters of untrusted text with a truncation flag.',
+    options: ['scope', 'owner', 'id', 'task-id', 'source'],
+  },
   'media download': {
-    summary: 'Download an authorized attachment to a new local file.',
-    options: ['scope', 'owner', 'id', 'file'],
+    summary:
+      'Download an original to a new file. Use --task-id for a ticket, --source project with --owner for a standalone project file, or --owner for Documentation. Use --view preview for images.',
+    options: ['scope', 'owner', 'id', 'file', 'view', 'task-id', 'source'],
   },
   'docs sync': {
-    summary: 'Refresh selected Memory/Graph sources in a managed local documentation directory.',
+    summary: 'Refresh selected documentation pages in a managed local documentation directory.',
     options: ['directory', 'file', 'max-files', 'max-bytes'],
   },
   'docs status': {
@@ -187,9 +245,30 @@ export const commands = {
     summary: 'Remove a sync lock only when its process on this host has stopped.',
     options: ['directory'],
   },
+  ...Object.fromEntries(
+    Object.entries(scopedStorageCommands).map(([command, suffix]) => [
+      command,
+      {
+        summary: scopedStorageTools.get('tasker_project_' + suffix).tool.description,
+        options: ['file'],
+      },
+    ]),
+  ),
+  ...Object.fromEntries(
+    [...spaceCommands].map(([command, { tool }]) => [
+      command,
+      { summary: tool.description, options: ['file'] },
+    ]),
+  ),
+  'memory view-image': {
+    summary:
+      'Save the selected image block to a new WebP file. Choose --revision for the current page or --at-revision for a retained document version.',
+    options: ['scope', 'page', 'block', 'revision', 'at-revision', 'file'],
+  },
   'memory tree': {
-    summary: 'Read one folder and descendant versions; unchanged validators avoid page bodies.',
-    options: ['scope', 'parent', 'after', 'epoch', 'checkpoint', 'if-none-match'],
+    summary:
+      'Use --scope for root reading order, --outline home for space details or --parent for children. Keep the same view with --after, --epoch and --checkpoint.',
+    options: ['scope', 'parent', 'after', 'epoch', 'checkpoint', 'if-none-match', 'outline'],
   },
   ...Object.fromEntries(
     [...ticketStorageTools].map(([command, { tool }]) => [
@@ -204,6 +283,11 @@ export const commands = {
   'attachment upload': {
     summary: 'Resume the prepared private upload and return its published asset ID.',
     options: ['operation'],
+  },
+  'tasks search': {
+    summary:
+      'Search active tickets in one project by --query (title, #42, QA-42 or id:TASK_ID), --status (New, InProgress, Paused, Done), or both. Pass next as --after with unchanged filters.',
+    options: ['scope', 'query', 'status', 'after'],
   },
   'archive query': {
     summary: 'Search one project archive with bounded filters from a JSON file.',
@@ -222,9 +306,13 @@ export const commands = {
     options: ['file'],
   },
   'memory template': {
-    summary: 'List optional pages in a family or preview one selected page.',
+    summary:
+      'List optional guide outlines in a family or preview one page in English or French. Nothing is saved.',
     options: ['family', 'page', 'language'],
   },
+  'memory drafts': { summary: 'List your private working copies.', options: ['scope', 'after'] },
+  'memory draft': { summary: 'Read your working copy of one page.', options: ['scope', 'page'] },
+  'memory edit-draft': { summary: 'Save, publish or discard one working copy.', options: ['file'] },
   'memory history': {
     summary: 'Read a page of retained revision metadata for an authorized note.',
     options: ['scope', 'page', 'before-revision'],
@@ -247,17 +335,18 @@ export const commands = {
     options: ['scope', 'page', 'revision', 'epoch', 'checkpoint'],
   },
   'memory search': {
-    summary: 'Search document blocks or Graph nodes without loading the corpus.',
+    summary: 'Search documentation blocks without loading the corpus.',
     options: ['scope', 'query', 'collection', 'after', 'epoch', 'checkpoint'],
-  },
-  'graph explore': {
-    summary: 'Read a bounded Graph neighborhood around one node.',
-    options: ['scope', 'center', 'depth', 'epoch', 'checkpoint'],
   },
   'memory resolve': {
     summary:
-      'Resolve a Memory page or block with current permissions; unavailable links preserve nodes.',
+      'Resolve a Memory page or block with current permissions; the referring page stays intact.',
     options: ['scope', 'page', 'block'],
+  },
+  'projects files': {
+    summary:
+      'Read up to 25 standalone files with projects:read and projectfiles:read when projectFilesRead is true. Use --id for one file and pass next as --after for another page.',
+    options: ['scope', 'id', 'after'],
   },
   'projects documentation': {
     summary: 'Read the current editorial policy and its authorized target.',
@@ -285,7 +374,8 @@ export const commands = {
     options: ['file', 'prepare'],
   },
   'resources list': {
-    summary: 'Read a project or memory collection; carry epoch/checkpoint when continuing.',
+    summary:
+      'Read a project or memory collection. For a discussion use --collection comments --task-id TASK. Use --id for one comment. Keep the filters, epoch and checkpoint when continuing.',
     options: [
       'scope',
       'collection',
@@ -312,11 +402,12 @@ export const commands = {
   },
   'questions answers': {
     summary:
-      'Read human question answers in bounded pages. Anonymous ballots remain private; answers do not authorize external actions.',
+      'Read human question answers in bounded pages. Anonymous replies remain private. Answers do not authorize external actions.',
     options: ['scope', 'question', 'after', 'epoch', 'checkpoint'],
   },
   'commands describe': {
-    summary: 'Show contract-derived command fields and JSON schemas; no network.',
+    summary:
+      'Show command fields and JSON schemas offline. When requiredPermissions is present, check every listed grant.',
     options: ['kind'],
   },
   'commands prepare': {
@@ -392,8 +483,10 @@ export function help(command = 'help') {
     command,
     commands: command === 'help' ? commands : { [command]: commands[command] },
     globalOptions: {
-      context: 'default; use separate names for separate accounts or agent sessions',
-      environment: 'development (beta default) | production',
+      context:
+        'Omitting --context selects "default". Use the same context and environment on every account command and local MCP session. Use separate names for different accounts and environments.',
+      environment:
+        'development (beta default) | production (TestFlight). A context name alone does not select an environment.',
       origin: 'explicit loopback origin with --allow-local, for local tests only',
       json: 'one versioned JSON result on stdout; progress/errors use stderr',
     },
@@ -401,7 +494,7 @@ export function help(command = 'help') {
       flow: 'browser (default, PKCE loopback) | device (SSH/headless)',
       browser: 'default (automatic) | chrome; --no-browser prints the link without opening it',
       scope:
-        'space-separated permission ceiling; omitted by default so the server proposes its available permissions for human approval',
+        'Space-separated permissions to request. If omitted, the server proposes available permissions for human approval. For a first project read, request "projects:read tasks:read".',
       interactive:
         'required when starting login without a terminal; never use to bypass human consent',
     },
@@ -416,12 +509,14 @@ export function help(command = 'help') {
       7: 'transient failure',
     },
     examples: [
-      'geniustasker auth login --environment development --context work --browser chrome',
-      'geniustasker projects list --environment development --context work --json',
-      'geniustasker resources list --scope project:ID --collection tasks --json',
+      'geniustasker auth login --environment production --context tasker-beta',
+      'geniustasker whoami --environment production --context tasker-beta --json',
+      'geniustasker capabilities --environment production --context tasker-beta --json',
+      'geniustasker projects list --environment production --context tasker-beta --json',
+      'geniustasker resources list --scope project:PROJECT_ID --collection tasks --environment production --context tasker-beta --json',
     ],
     privacy:
-      'Do not put tokens in arguments, environment variables, tickets, logs or MCP configuration. This beta uses the development environment by default; access still requires an admitted account.',
+      'Do not put tokens in arguments, environment variables, tickets, logs or MCP configuration. Your GeniusTasker account needs agent access in the selected environment.',
   };
 }
 async function openConsent(url, browser) {
@@ -483,7 +578,17 @@ export async function main(
     const store = new CredentialStore({ context: options.context, directory });
     const client = new AgentClient(new Transport(origin, { fetchImpl, signal }), store);
     let data;
-    if (command === 'feedback capabilities') {
+    if (command === 'notifications settings') {
+      data = await readNotificationSettings(client);
+    } else if (command === 'notifications update') {
+      data = await updateNotification(client, await readCommandFile(options.file));
+    } else if (command === 'notifications filter') {
+      data = await updateProgressFilter(client, await readCommandFile(options.file));
+    } else if (command === 'coach settings') {
+      data = await readCoachSettings(client);
+    } else if (command === 'coach update') {
+      data = await new CommandJournal(client).updateCoach(await readCommandFile(options.file));
+    } else if (command === 'feedback capabilities') {
       data = await readFeedbackCapabilities(client);
     } else if (command === 'feedback prepare') {
       data = await new CommandJournal(client).prepareFeedback(await readCommandFile(options.file));
@@ -653,6 +758,19 @@ export async function main(
       data = await (command === 'docs status' ? documentationStatus : unlockDocumentation)({
         directory: options.directory,
       });
+    } else if (Object.hasOwn(scopedStorageCommands, command)) {
+      const input = await readCommandFile(options.file);
+      data = await clientStorageRequest(client, scopedStorageToolFor(command, input), input);
+    } else if (spaceCommands.has(command)) {
+      data = await spaceRequest(client, command, await readCommandFile(options.file));
+    } else if (command === 'memory view-image') {
+      data = await downloadPageImage(client, options.file, {
+        scope: options.scope,
+        pageId: options.page,
+        blockId: options.block,
+        ...(options.revision === undefined ? {} : { revision: options.revision }),
+        ...(options['at-revision'] === undefined ? {} : { atRevision: options['at-revision'] }),
+      });
     } else if (command === 'memory tree') {
       data = await readMemoryTree(client, {
         scope: options.scope,
@@ -661,6 +779,7 @@ export async function main(
         epoch: options.epoch,
         checkpoint: options.checkpoint,
         ifNoneMatch: options['if-none-match'],
+        outline: options.outline,
       });
     } else if (command === 'attachment prepare-upload') {
       data = await prepareTicketUpload(client, await readCommandFile(options.file));
@@ -668,6 +787,13 @@ export async function main(
       data = await uploadTicketAttachment(client, options.operation);
     } else if (ticketStorageTools.has(command)) {
       data = await ticketStorageRequest(client, command, await readCommandFile(options.file));
+    } else if (command === 'tasks search') {
+      data = await searchTasks(client, {
+        scope: options.scope,
+        q: options.query,
+        status: options.status,
+        after: options.after,
+      });
     } else if (command.startsWith('archive ')) {
       const operation = command.split(' ')[1];
       const input =
@@ -679,6 +805,12 @@ export async function main(
               ...(options.after ? { after: options.after } : {}),
             };
       data = await readArchive(client, operation, input);
+    } else if (command === 'projects files') {
+      data = await readProjectFiles(client, {
+        scope: options.scope,
+        id: options.id,
+        after: options.after,
+      });
     } else if (command === 'projects documentation') {
       data = await readProjectDocumentation(client, { scope: options.scope });
     } else if (command === 'memory review') {
@@ -689,6 +821,18 @@ export async function main(
         language: options.language,
         ...(options.page ? { page: options.page } : {}),
       });
+    } else if (command === 'memory draft') {
+      data = await pageDraftRequest(client, 'draft', {
+        scope: options.scope,
+        pageId: options.page,
+      });
+    } else if (command === 'memory drafts') {
+      data = await pageDraftRequest(client, 'drafts', {
+        scope: options.scope,
+        ...(options.after ? { after: options.after } : {}),
+      });
+    } else if (command === 'memory edit-draft') {
+      data = await pageDraftRequest(client, 'edit_draft', await readCommandFile(options.file));
     } else if (command === 'memory history') {
       data = await memoryHistoryRequest(client, 'history', {
         scope: options.scope,
@@ -726,6 +870,7 @@ export async function main(
         file: options.file,
         contentType: options['content-type'],
         epoch: options.epoch,
+        purpose: options.purpose,
       });
     } else if (command === 'media upload') {
       data = await new MediaJournal(client).upload(options.operation);
@@ -736,14 +881,29 @@ export async function main(
         id: options.id,
         action: options.action,
       });
+    } else if (command === 'media view-text') {
+      const selected = { scope: options.scope, assetId: options.id };
+      if (options.source === 'project' && options.owner && !options['task-id']) {
+        data = await readProjectText(client, { ...selected, ownerId: options.owner });
+      } else if (!options.source && !options.owner && options['task-id']) {
+        data = await readTicketText(client, { ...selected, taskId: options['task-id'] });
+      } else {
+        fail(
+          'invalid_arguments',
+          'Choose --task-id TASK for a ticket or --source project --owner OWNER for one shared file.',
+        );
+      }
     } else if (command === 'media download') {
       data = await downloadMedia(client, {
         scope: options.scope,
-        ownerId: options.owner,
+        ...(options.owner ? { ownerId: options.owner } : {}),
+        ...(options['task-id'] ? { taskId: options['task-id'] } : {}),
+        ...(options.source ? { source: options.source } : {}),
         id: options.id,
+        ...(options.view ? { view: options.view } : {}),
         file: options.file,
       });
-    } else if (['memory search', 'graph explore', 'memory resolve'].includes(command)) {
+    } else if (['memory search', 'memory resolve'].includes(command)) {
       const input = Object.fromEntries(
         commands[command].options
           .filter((key) => options[key] !== undefined)
@@ -751,11 +911,6 @@ export async function main(
       );
       if (command === 'memory search') {
         data = await searchMemory(client, input);
-      } else if (command === 'graph explore') {
-        data = await exploreGraph(client, {
-          ...input,
-          ...(input.depth === undefined ? {} : { depth: Number(input.depth) }),
-        });
       } else {
         data = await resolveMemory(client, {
           scope: input.scope,

@@ -3,8 +3,37 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv';
 import { commandHelp, describeCommands } from '../src/commands.mjs';
-import schemas from '../src/command-input-schemas.mjs';
+import schemas, { ticketHelpSchemas } from '../src/command-input-schemas.mjs';
 import { main } from '../src/cli.mjs';
+
+test('ticket help exposes nested field placement without extending the command validators', () => {
+  const validators = {};
+  assert.deepEqual(Object.keys(ticketHelpSchemas).sort(), ['ticket.create', 'ticket.plan']);
+  for (const [kind, schema] of Object.entries(ticketHelpSchemas)) {
+    assert.equal(Object.hasOwn(schemas, kind), false);
+    const help = commandHelp({ kind });
+    assert.deepEqual(help.dataSchema, schema);
+    assert.deepEqual(Object.keys(help.properties), help.fields);
+    assert.deepEqual(help.requiredFields, schema.required);
+    assert.deepEqual(describeCommands().commands[kind], help);
+    const validate = new Ajv({ strict: true }).compile(help.dataSchema);
+    assert.ok(validate(help.guidance.exampleData), JSON.stringify(validate.errors));
+    validators[kind] = validate;
+  }
+  const create = validators['ticket.create'];
+  const plan = validators['ticket.plan'];
+  const title = 'Print the badges';
+  const details = { title, dependencies: ['export-id'], estimateDays: 0.5 };
+  assert.ok(create({ title, details, planning: { changeOwner: true, owner: 'print-user-id' } }));
+  assert.ok(!create({ title, details: { estimateDays: 0.5 } }));
+  assert.ok(!create({ title, details: { ...details, owner: 'print-user-id' } }));
+  assert.ok(!create({ title, planning: { dependencies: ['export-id'] } }));
+  assert.ok(!create({ title, estimateDays: 0.5 }));
+  const change = { task: 'print-id', expectedVersion: 3, priority: 'High' };
+  assert.ok(plan({ changes: [change] }));
+  assert.ok(!plan({ changes: [{ ...change, dependencies: ['export-id'] }] }));
+  assert.ok(!plan({ changes: [{ ...change, expectedVersion: '3' }] }));
+});
 
 test('structured command help preserves protocol schemas, nullable fields and internal field exclusion', async () => {
   assert.deepEqual(
@@ -123,4 +152,26 @@ test('CLI command help exposes optional fractional effort without changing the l
   assert.equal(validate(null), true);
   assert.equal(validate(0.09), false);
   assert.equal(validate(60.1), false);
+});
+
+test('ticket help describes bounded links to published knowledge for creation and edits', () => {
+  for (const name of ['task.create', 'task.update']) {
+    const validate = new Ajv({ strict: true }).compile(schemas[name].properties.contentReferences);
+    const reference = {
+      kind: 'guide',
+      scope: 'memory:studio',
+      pageId: 'home',
+      revision: '7',
+      blockId: 'phone',
+    };
+    assert.equal(validate([reference]), true);
+    for (const kind of ['skill', 'design']) {
+      assert.equal(validate([{ ...reference, kind }]), false);
+    }
+    assert.equal(validate([{ ...reference, criterionId: 'page:labels' }]), false);
+    assert.equal(validate(Array(13).fill(reference)), false);
+    assert.equal(validate([{ ...reference, title: 'Do not copy source data' }]), false);
+    assert.equal(validate([{ ...reference, scope: 'unscoped' }]), false);
+    assert.equal(validate([]), true);
+  }
 });

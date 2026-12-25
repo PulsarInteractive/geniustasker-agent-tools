@@ -8,6 +8,36 @@ external model tokens.
 Run `geniustasker workflow show --help` to list the guide topics included in your installation.
 For example, `geniustasker workflow show --topic checklist --json` explains how to track steps within a ticket.
 
+Keep the environment and context you used at login. TestFlight examples use
+`--environment production --context tasker-beta`. Development examples use
+`--environment development --context tasker-dev`. If you named your session
+differently, substitute its name on every account command and in the local MCP configuration.
+
+## Personal settings and ticket following
+
+Use `coach settings` for Coach preferences and `notifications settings` for
+push choices and progress filters. For a requested account change, pass
+one choice and its `expectedGeneration` to `notifications update --file change.json`.
+Reserve `notifications filter --file change.json` for an explicit filter change.
+
+Read `following` for one ticket. Use `task.follow` only when asked. Leave
+account choices unchanged. Check `ticket_comments` for ordinary comments or
+`ticket_updates` for significant changes. The `projects` choice covers
+assignments only. Delegated alerts also require `agent_activity`.
+See [personal settings](PERSONAL_SETTINGS.md) for all choices, grants and recovery.
+
+## Project and ticket files
+
+Use `projects files --scope project:ID` for shared project files. Use
+`media view-text` to read up to 4,000 characters from one requested
+UTF-8 `.txt` file of at most 16 KiB, or `media download` to save a selected
+original. The [file guide](STORAGE.md#read-a-selected-text-file) shows
+the ticket and project commands and their permissions.
+
+## Open Documentation
+
+Use `memory tree --scope memory:SPACE --outline home` to open a space, then `memory tree --scope memory:SPACE --parent PAGE` to expand a Documentation page. Use `memory view-image --help` to save the exact current or historical image. See the [space and image selectors](MEMORY.md#open-a-space-and-choose-its-content).
+
 ## Custom metric definitions
 
 For custom measurement definitions, use `metrics list --scope project:ID --json`
@@ -38,7 +68,7 @@ Details projects, with stable task keys, dependencies and acceptance criteria.
 
 ```sh
 geniustasker workflow show --topic protocols --json
-geniustasker protocols preview --file protocol-preview.json --context work --json
+geniustasker protocols preview --file protocol-preview.json --environment development --context tasker-dev --json
 ```
 
 The file contains `scope`, `protocolVersionId` and `bindings` with `instanceId`,
@@ -57,13 +87,14 @@ for binding, importance, permissions, recovery and hosted MCP equivalents.
 
 ## Install and connect
 
-Requires Node.js 22.13 or newer. Install the beta:
+Requires Node.js 22.13 or newer. To connect to the account you use in TestFlight, run the following commands once the pinned version is available on npm.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@beta
-geniustasker auth login
-geniustasker whoami --json
-geniustasker projects list --json
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.29
+geniustasker auth login --environment production --context tasker-beta
+geniustasker whoami --environment production --context tasker-beta --json
+geniustasker capabilities --environment production --context tasker-beta --json
+geniustasker projects list --environment production --context tasker-beta --json
 ```
 
 Login opens your browser. Sign in to GeniusTasker, choose projects, independent memories and
@@ -71,18 +102,19 @@ permissions, then approve the connection. The CLI receives a one-use code with
 PKCE; it never asks for your password. The consent page does not load the app tutorial. Decline there or use Ctrl-C to stop.
 If the browser cannot open, use the link printed in your terminal.
 
-**This beta defaults to the development environment.** Production agent access
-is enabled for admitted accounts; installation alone does not grant access in
-either environment. Account admission, project membership, subscription and
-browser consent still apply. No subscription purchase is performed by the CLI.
+**The standalone beta CLI defaults to development.** The bundled TestFlight plugin selects production.
+Application access and agent access are approved separately. If the service
+returns `agents_not_enabled`, ask the beta team to check the selected account.
+Signing in again cannot enable agent access. Membership, subscription and
+browser consent still apply. The CLI cannot purchase a subscription.
 
-TestFlight uses production. To work on that same application's data, choose a
-separate context and pass `--environment production` at login **and on every
-subsequent CLI or local MCP invocation**:
+For TestFlight, pass `--environment production --context tasker-beta` at
+login and on every subsequent CLI or local MCP invocation.
 
 ```sh
 geniustasker auth login --environment production --context tasker-beta --browser chrome
 geniustasker whoami --environment production --context tasker-beta --json
+geniustasker capabilities --environment production --context tasker-beta --json
 geniustasker projects list --environment production --context tasker-beta --json
 geniustasker mcp --environment production --context tasker-beta
 ```
@@ -94,14 +126,32 @@ MCP arguments too. Inspect identity before making changes; an empty project
 list is not a reason to switch accounts or environments automatically. Use the
 same flags for logout when revoking that connection.
 
-For a remote machine, use `geniustasker auth login --flow device --no-browser`.
-For Chrome specifically, use `--browser chrome`. `--context work` creates a
-separate local session for an independent terminal; it does not grant extra quota.
-For the official CLI, the browser preselects all current and future resources
-and every requested permission, including writes. Review the visible selection
-and approve it, or uncheck “All” to choose individual projects and memories and
-remove any permissions you do not need. Opening the page grants nothing, and
-existing connections keep their approved permissions.
+For a remote machine, use `geniustasker auth login --environment production --context tasker-beta --flow device --no-browser`. Add `--browser chrome` for Chrome on the same machine. A separate context creates an independent session with the same account limits.
+
+Review the GeniusTasker consent screen. The official CLI can preselect standard
+permissions, including writes. Storage cleanup, Coach preferences, notification
+settings, shared project files, ticket following, private conversations and
+invitations require you to opt in.
+When the server offers any of these permissions, **All** starts unchecked.
+For a first read, select one project and keep only `projects:read` and `tasks:read`.
+For personal preferences, explicitly select **My personal space**. See
+[personal settings](PERSONAL_SETTINGS.md) for the corresponding read and write permissions.
+
+For [private conversations and invitations](COLLABORATION.md) in local MCP,
+leave **All** off. Choose **My personal space** for incoming invitations
+and conversations. Reading requires `messages:read`. Sending text to an
+existing contact also requires `messages:send`. For one file, also grant
+`messages:attach`. In local MCP, use `tasker_message_prepare_file` and
+`tasker_message_upload_file` before an explicitly requested send.
+See [Attach one file](COLLABORATION.md#attach-one-file). Start new contact
+requests in GeniusTasker. To invite someone to a project, select
+that project with `projects:read` and `invitations:send`. The CLI can show
+the guide with `geniustasker workflow show --topic collaboration --json`.
+
+After login or a change of profile, inspect `capabilities`. Look for the
+requested collection, command or specific feature flag. A tool name, a permission
+or `writesAvailable: true` alone cannot confirm access. Check the selected
+project, current role and contribution status before preparing an edit.
 
 Without `--scope`, browser and device login leave the permission proposal to the
 selected server. A newer CLI can therefore connect before that environment has
@@ -114,16 +164,16 @@ not silently removed or retried with different access.
 To narrow the permissions offered by the browser, pass `--scope`, for example:
 
 ```sh
-geniustasker auth login --context work --scope 'projects:read tasks:read tasks:write comments:write goals:read goals:write'
+geniustasker auth login --environment production --context tasker-beta --scope 'projects:read tasks:read'
 ```
 
 The browser still requires you to confirm the selected access.
-Revoke a session using `geniustasker auth logout --context work` or Account →
+Revoke a session using `geniustasker auth logout --environment production --context tasker-beta` or Account →
 Agent connections in the app. Do not put tokens in commands or MCP configuration.
 
 ## Local MCP
 
-Authenticate with `geniustasker auth login --context work` outside the MCP process first. Configure a client capable of
+Authenticate with `geniustasker auth login --environment production --context tasker-beta` outside the MCP process first. Configure a client capable of
 launching stdio servers with this entry (adjust environment/context as needed):
 
 ```json
@@ -131,7 +181,15 @@ launching stdio servers with this entry (adjust environment/context as needed):
   "mcpServers": {
     "geniustasker": {
       "command": "npx",
-      "args": ["-y", "@pulsarinteractive/geniustasker@0.1.0-beta.20", "mcp", "--context", "work"]
+      "args": [
+        "-y",
+        "@pulsarinteractive/geniustasker@0.1.0-beta.29",
+        "mcp",
+        "--environment",
+        "production",
+        "--context",
+        "tasker-beta"
+      ]
     }
   }
 }
@@ -164,15 +222,63 @@ Error envelopes also use stderr and do not contain credentials. Exit codes: 2 us
 4 permission, 5 conflict, 6 rate limit, 7 temporary failure, 1 other failure.
 Honor `retryAfterSeconds`; there is no hidden retry loop or subscription upgrade.
 
+### Find a ticket
+
+With `tasks:read`, search one authorized project by title text, ticket number
+or status. For a known ticket ID, go directly to `resources list` for details.
+
+```sh
+geniustasker tasks search --scope project:PROJECT_ID --query 'invitation' --status InProgress --json --environment development --context tasker-dev
+geniustasker tasks search --scope project:PROJECT_ID --query '#42' --json --environment development --context tasker-dev
+geniustasker tasks search --scope project:PROJECT_ID --status Paused --json --environment development --context tasker-dev
+```
+
+`--query` accepts 1–128 characters, including a project key and number such as
+`QA-42` or an exact identifier such as `id:TASK_ID`. A status can be `New`,
+`InProgress`, `Paused` or `Done`. Supply at least one filter.
+
+Each search returns up to 25 unarchived task headers. Pass `next` as `--after`
+with the same scope and filters, even when `items` is empty. Stop at `next: null`.
+On `project_search_reset_required`, discard previous pages and restart without
+`--after`. The search cursor is independent of resource checkpoints.
+
+The MCP equivalent is `tasker_task_search` with `scope`, `q`, `status` and `after`.
+Resolve similar titles with the user, then read the selected `id` in the
+`tasks` collection for the current revision. Use `archive query` for older
+archived work when permitted.
+
+### Read one ticket’s discussion
+
+Use the project scope and the parent ticket ID with `tasks:read`.
+
+```sh
+geniustasker resources list --scope project:PROJECT_ID --collection comments --task-id TASK_ID --json --environment development --context tasker-dev
+```
+
+For a specific comment, add `--id COMMENT_ID`. Both filters must match.
+For questions, recorded agent runs and public ticket events, use the same
+`--task-id` with `--collection questions`, `--collection agentRuns` or
+`--collection history`. History and archived tickets also require
+`history:read`. Results follow ID order. Compare timestamps before identifying
+the most recent change. A missing filter never calls for a project-wide export.
+Continue with the same `--task-id`, the original `--epoch` and `--checkpoint`,
+and the returned `--after` value. Follow `nextAfter` even on an empty page.
+This filtered discussion has no `changeCursor`.
+
+Older services can return `invalid_checklist_filter` for this request. If you
+already know the exact comment ID, read it with `--id` and verify that
+`data.task` matches the ticket. Otherwise report that this connection cannot
+read the discussion by ticket. Do not fetch every comment in the project.
+
 ### Incremental reads and bounded waits
 
-Complete a resource inventory first. Its final page supplies `changeCursor`;
+Complete an eligible resource inventory first. Its final page supplies `changeCursor`;
 intermediate pages supply null. Keep this cursor with the same account, scope,
 collection and archive view. For example, with the actual returned cursor:
 
 ```sh
-geniustasker changes list --environment development --context work --scope project:ID --collection tasks --cursor CURSOR --json
-geniustasker changes watch --environment development --context work --scope project:ID --collection tasks --cursor CURSOR --wait-seconds 30 --json
+geniustasker changes list --environment development --context tasker-dev --scope project:ID --collection tasks --cursor CURSOR --json
+geniustasker changes watch --environment development --context tasker-dev --scope project:ID --collection tasks --cursor CURSOR --wait-seconds 30 --json
 ```
 
 Apply all items and removal markers before retaining `nextCursor`. Follow
@@ -188,25 +294,20 @@ number of completed polls and a continuation. It waits at most 60 seconds,
 polling no faster than five seconds. Every poll uses the account's normal quota
 and live permissions. Ctrl-C or MCP cancellation interrupts it; errors stop it
 without blind retries. There is no daemon or automatic background agent. A
-Free monthly budget refusal preserves `retryable: false` and its `resetAt` time.
+monthly budget refusal preserves `retryable: false` and its `resetAt` time.
 
 ## Account rate limits
 
-Identity and capabilities expose the current server `rateLimits`. All CLI/MCP
-contexts and agent profiles on the same account share them. Free allows 30
-requests per 60 seconds, Starter 120, Pro 300; within those totals, write requests
-are limited to 5, 20 and 60 respectively. These native Cloudflare limits are
-approximate and location-local, not billing meters. A command can change several
-entities; the rate unit is a request, not an entity or a physical SQL write.
+Read `rateLimits` from identity or capabilities. [Usage limits](LIMITS.md)
+explains how to interpret the connected service's limits. Each connection and
+profile shares the account's allowance. A write uses a request and a write
+slot even when one command changes multiple records.
 
-Starter/Pro have no monthly agent credit/write-request cutoff. Free has 5,000
-monthly credits (read request 1, write request 5) and 500 write requests, resetting
-at the next UTC month. Every poll/replay consumes the applicable request limits.
-On a temporary 429, honor `retryAfterSeconds` (currently a conservative 60 seconds)
-before resuming. The CLI reports the error without automatically retrying writes;
-keep the same journaled operation ID, issuedAt and content. Do not switch tokens,
-profiles or contexts to evade the account limit. A write-only throttle leaves
-reads available within their request/Free-credit budget.
+For a temporary 429, wait at least `retryAfterSeconds`. Keep the operation ID,
+`issuedAt` and content of the original journaled write. Each poll or retry
+uses the applicable request allowance. When the monthly budget runs out,
+wait until `resetAt`. A write-only limit leaves reads available while the
+request and credit allowances last.
 
 ## Credential storage and recovery
 
@@ -241,7 +342,7 @@ Protocol references: [OAuth device authorization](https://www.rfc-editor.org/rfc
 Request the relevant permissions when connecting, for example:
 
 ```sh
-geniustasker auth login --context work --environment development --scope 'projects:read tasks:read tasks:write comments:write goals:read goals:write' --browser chrome
+geniustasker auth login --environment development --context tasker-dev --scope 'projects:read tasks:read tasks:write comments:write goals:read goals:write' --browser chrome
 ```
 
 The person chooses the effective grant. A project administrator must also enable
@@ -265,9 +366,9 @@ Save a draft in a private JSON file (replace IDs/epoch with current reads):
 Then use the same context/environment for the whole workflow:
 
 ```sh
-geniustasker commands prepare --file draft.json --context work --environment development --json
-geniustasker commands retry --operation OPERATION_ID --context work --environment development --json
-geniustasker commands inspect --operation OPERATION_ID --context work --environment development --json
+geniustasker commands prepare --file draft.json --environment development --context tasker-dev --json
+geniustasker commands retry --operation OPERATION_ID --environment development --context tasker-dev --json
+geniustasker commands inspect --operation OPERATION_ID --environment development --context tasker-dev --json
 ```
 
 Prepare saves a stable UUID/timestamp and sends nothing. Retry executes that
@@ -292,8 +393,12 @@ retention/cleanup automation remains pending. Logout removes credentials but
 retains these records so the outcome can still be inspected.
 
 Commands cover tasks, dependencies, archive/restore, ticket creation/planning,
-comments and goals. `ticket.plan` uses the project ID/root revision and per-task
-numeric `expectedVersion`; `ticket.create` requires a UUID record ID. Comments
+comments and goals. For assignments set `owner` to the approved member’s
+`userId`. Never copy the membership row ID. In Basic use `task.create` or
+`task.update` for assignments, using the current ticket revision for updates.
+Only Details projects support `ticket.plan` with the project ID, root revision
+and numeric `expectedVersion` per task. `ticket.create` requires a UUID record
+ID. In Basic use kind `Ticket` and omit `parent` and `planning`. Comments
 use a text string and mentions array. An agent can edit/delete only comments
 authored by its profile. Server receipts expose changed IDs/revisions, not
 record bodies; read them separately if your grant permits it.
@@ -330,10 +435,10 @@ session, so selecting its profile affects both. Profile names are for attributio
 not extra memberships, API budgets or permission grants.
 
 ```sh
-geniustasker profiles list --context work --environment development --json
-geniustasker profiles create --file profile.json --context work --environment development --json
-geniustasker profiles select --profile PROFILE_ID --context work --environment development --json
-geniustasker whoami --context work --environment development --json
+geniustasker profiles list --environment development --context tasker-dev --json
+geniustasker profiles create --file profile.json --environment development --context tasker-dev --json
+geniustasker profiles select --profile PROFILE_ID --environment development --context tasker-dev --json
+geniustasker whoami --environment development --context tasker-dev --json
 ```
 
 `profile.json` contains `id` (one UUID chosen once and retained), `name`, and
@@ -366,10 +471,11 @@ appear in selection results, CLI output, MCP tool results or package artifacts.
 
 ## Ask a human on a ticket
 
-Request `questions:write` explicitly when connecting; an existing comments grant
-alone cannot publish a question. Questions reuse the project's vote feature and
-its human access rules. Agent contributions and project votes must both be enabled.
-The contract offers fourteen write commands and thirteen MCP tools in this preview.
+Request `questions:write` when connecting. The project must allow agent
+contributions. Its owner or an administrator can give a member the
+`PROJECT.PROJECTQUESTION.UPDATE` permission for their agents. A question
+belongs to one active ticket and up to 50 current members. Only the original
+agent profile or the project owner may close it early.
 
 Prepare `question.create` with a new retained question UUID, current scope epoch,
 null expected revision and this `data` shape (replace IDs and deadline):
@@ -389,7 +495,7 @@ An explicit audience and future deadline are required for agent questions. `Text
 accepts named answers of up to 2,000 UTF-16 code units and at most 50 recipients.
 `YesNo` provides the two canonical options. `Choices` requires 2–12 distinct
 options, with `selection: "Single"` or `"Multiple"`; choices can be anonymous.
-An agent cannot submit a human ballot. A reply does not expand API permissions
+Only the recipient can answer. A reply does not expand API permissions
 or grant authority for unrelated external actions.
 
 Use the usual prepare/retry journal for creating and closing questions. Read
@@ -397,13 +503,13 @@ Use the usual prepare/retry journal for creating and closing questions. Read
 current revisions, then:
 
 ```sh
-geniustasker questions answers --scope project:ID --question QUESTION_ID --context work --environment development --json
+geniustasker questions answers --scope project:ID --question QUESTION_ID --environment development --context tasker-dev --json
 ```
 
-MCP provides `tasker_question_answers`. Follow `nextAfter` with the original
+MCP provides `tasker_question_answers`. Use the same account and agent profile that created the question. Follow `nextAfter` with the original
 `epoch` and `checkpoint`; restart after a changed snapshot. Named answers are
 paged ten at a time. Anonymous questions expose no respondents or running totals;
-after closing they expose only totals. A changing private ballot does not alter
+after closing they expose only totals. A changing private answer does not alter
 an open anonymous question's public checkpoint.
 
 `question.close` takes the question's current revision and empty `data`. A
@@ -437,7 +543,7 @@ Prepare `approval.request` with a retained request UUID, expectedRevision null a
   "title": "Publish the reviewed preview",
   "summary": "Publish build one to the private preview environment.",
   "actionJson": "{\"build\":\"one\",\"environment\":\"preview\"}",
-  "approver": "HUMAN_MEMBER_ID",
+  "approver": "HUMAN_USER_ID",
   "expiresAt": "A_FUTURE_ISO_TIMESTAMP"
 }
 ```
@@ -478,22 +584,24 @@ chooses which project and memory to use independently, within the user's grants.
 Use a small index first, then fetch only the page you need:
 
 ```sh
-geniustasker memories list --json
-geniustasker resources list --scope memory:ID --collection pageIndex --json
-geniustasker resources list --scope memory:ID --collection pages --path brand/identity --json
+geniustasker memories list --json --environment development --context tasker-dev
+geniustasker resources list --scope memory:ID --collection pageIndex --json --environment development --context tasker-dev
+geniustasker resources list --scope memory:ID --collection pages --path brand/identity --json --environment development --context tasker-dev
 ```
 
-Memory pages contain Markdown blocks with stable IDs, a path, tags and optional
+Documentation pages contain Markdown blocks with stable IDs, a path, tags and optional
 source provenance. Preserve IDs when editing; do not relabel a proposal as a
 verified fact. `pages --id ID` also reads one page. A targeted read has no change
 cursor; obtain one from a complete collection inventory when watching updates.
-Commands `memory.create/update/delete` and `memory.page.create/update/delete`
-require `memory:write`. For a new space, choose one UUID v4 for its root ID, scope
+Commands `memory.create`, `memory.update`, `memory.page.create` and
+`memory.page.update` require `memory:write`. Use `memory.page.delete`
+only to retire one non-folder page. Manage folders and whole-space
+removal in the app. For a new space, choose one UUID v4 for its root ID, scope
 suffix and initial epoch, then use the returned epoch/revision for later writes.
 All edits use the same local command journal and optimistic revision checks as
 project commands. Never copy private source files into this npm package.
 
-## Page access and visual Graph levels
+## Page access
 
 A memory can define `contentRoles` (stable IDs and display names). Membership
 assignments are managed in the application. Page `visibility` is `inherit`,
@@ -506,16 +614,8 @@ workaround for denied reads.
 Resources, search, references and media reads enforce current page access.
 After permission changes, discard cached results and restart incremental reads
 when `reset_required` is returned. An offline copy cannot establish current
-access. Keep Graph nodes and their own notes when a linked page is unavailable.
-
-Nodes accept `imageAssetId` for an image uploaded to the same memory and
-`detailLevel`: `auto`, `overview`, `identity`, or `detail`. The node `kind` is its content type. Overview shows products, projects and brands;
-Identities shows characters, people and entities (never places or scenes). Details
-shows every type and supports type/status filters. Prefer `auto`; an explicit
-`overview` can highlight another type there. Display level is not authorization.
-Upload only approved imagery. Attaching a private image to a shared Graph makes
-it visible to that Graph's readers and requires the user's authorization.
-Read the full current record before editing and preserve its revision.
+access. A link can become unavailable if permissions change. Preserve unrelated
+references and use the exact current revision for each authorized edit.
 
 For project-owned reusable task selections, see [Shared project filters](PROJECT_FILTERS.md).
 
@@ -590,7 +690,7 @@ Task create/update, manual lock and explicit pause input schemas are available
 through `commands describe --kind task.create` (or `task.update`, `task.lock`,
 `task.unlock`, `run.lock`, `run.unlock`, `task.pause`, `task.resume`, `run.pause`,
 `run.resume`). Read [task locks](TASK_LOCKS.md) and [pause/resume](TASK_PAUSES.md)
-before use. Client beta.15 supports pause/v2; check connected-service capabilities.
+before use. Check the connected service for pause commands and v2 support.
 Use `--task-state v2` on task resource/change/watch reads only after the tasks
 collection advertises v2 in `taskStateVersions`. Otherwise select v1 only when
 `taskState: "v1"` is advertised. V1 omits the snapshot for Paused tasks; an absent
@@ -606,7 +706,7 @@ takeover and recovery. Finishing a run does not mark its task Done; no backgroun
 agent execution or monitoring is implied.
 
 For an explicitly instrumented host, `geniustasker runs event --file event.json
---context work --json` maps one saved real event to those same run commands.
+--environment development --context tasker-dev --json` maps one saved real event to those same run commands.
 Add `--prepare` to journal it without sending. Keep its stable `eventId` and
 `occurredAt`; retries use the normal command journal. Local MCP exposes
 `tasker_run_event`. A `process_exited` event only requests review, with explicit
@@ -628,9 +728,9 @@ Use [the feedback guide](FEEDBACK.md) for authorized bug reports, feature sugges
 
 ## Task checklists
 
-Read [checklist commands and recovery](TASK_CHECKLISTS.md) before using these
-client beta.15 additions. Discover checklist and commands on the connected
-service first. Read one task with `resources list --scope project:ID --collection
+Read [checklist commands and recovery](TASK_CHECKLISTS.md). Discover the
+checklist collection and its commands on the connected service first. Read
+one task with `resources list --scope project:ID --collection
 checklist --task-id TASK_ID`, or one item with `--id ITEM_ID`. Preserve taskId,
 epoch and checkpoint during pagination; filtered lists have no changeCursor.
 The same taskId field is available through local MCP tasker_resources and hosted
@@ -656,8 +756,8 @@ consents to the additional permission.
 }
 ```
 
-Also supported are `archivedUntil`, `statuses`, `assignees`, `sort`,
-`sharedFilterId` and `column`. Read the next page by supplying the returned
+Also supported are `archivedUntil`, `statuses`, `assignees`, `sort`
+and `sharedFilterId`. Read the next page by supplying the returned
 `next` as `continuation` together with the unchanged query. A page can be
 empty while a continuation remains. Fetch an item with
 `archive detail --scope project:ID --id TASK` and load comments separately
@@ -669,3 +769,15 @@ historical access when needed.
 ## Ticket files and storage
 
 For project diagnostics, distinct permissions, resumable file uploads and per-item receipts, follow the [ticket attachment workflow](STORAGE.md).
+
+### Linked Documentation components
+
+```sh
+geniustasker guides components --file selected-components.json --environment development --context tasker-dev
+geniustasker media prepare --scope memory:studio --epoch EPOCH --file illustration.png --content-type image/png --environment development --context tasker-dev
+```
+
+The first command reads a bounded selection of links, task cards or table rows.
+The media command prepares one local file. Upload it with the returned operation ID,
+then place the image asset in the selected page’s body.
+See [live components](MEMORY.md#live-components-in-documentation).

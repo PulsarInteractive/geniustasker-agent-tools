@@ -176,12 +176,15 @@ response does not certify that another device has already displayed it.
 
 ## CLI and hosted recovery
 
+The CLI example uses development. Keep the environment and context of
+the original project session for the entire run, including recovery.
+
 ```sh
 geniustasker workflow show --topic runs --json
 geniustasker commands describe --kind run.claim --json
-geniustasker commands prepare --file claim-draft.json --context work --json
-geniustasker commands execute --file prepared-command.json --context work --json
-geniustasker resources list --scope project:PROJECT_ID --collection agentRuns --id RUN_ID --context work --json
+geniustasker commands prepare --file claim-draft.json --environment development --context tasker-dev --json
+geniustasker commands execute --file prepared-command.json --environment development --context tasker-dev --json
+geniustasker resources list --scope project:PROJECT_ID --collection agentRuns --id RUN_ID --environment development --context tasker-dev --json
 ```
 
 These are individually requested calls. For a host that can explicitly report

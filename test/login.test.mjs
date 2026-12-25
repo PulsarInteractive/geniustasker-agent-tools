@@ -1,9 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { browserLogin, deviceLogin } from '../src/login.mjs';
+import { browserLogin, consentUrl, deviceLogin } from '../src/login.mjs';
+import { ORIGINS } from '../src/transport.mjs';
 import { fixture, tokens } from './helpers.mjs';
 import { main } from '../src/cli.mjs';
+
+for (const [environment, prefix] of [
+  ['development', 'dev-'],
+  ['production', ''],
+]) {
+  test(`device consent accepts both published ${environment} hosts only for the paired API`, () => {
+    const api = ORIGINS[environment];
+    const other = prefix ? '' : 'dev-';
+    for (const suffix of ['io', 'cloud']) {
+      const host = (label) => `https://${label}app-geniustasker.pulsarinteractive.${suffix}`;
+      const route = '/agents/connect?userCode=00-AB89-CDEF';
+      const url = host(prefix) + route;
+      assert.equal(consentUrl(url, api), url);
+      for (const bad of [host(other) + route, host(prefix) + '/agent-connect/', url + '#other']) {
+        assert.throws(() => consentUrl(bad, api), { code: 'invalid_response' });
+      }
+    }
+  });
+}
 
 test('CLI beta defaults to browser PKCE and keeps stdout credential-free', async (t) => {
   const f = await fixture(t, () => {}, { authenticated: false });

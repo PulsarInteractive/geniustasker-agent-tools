@@ -23,17 +23,17 @@ definition use its discovered `project:<id>` scope. Consent to personal metrics
 is a separate resource choice; it does not expose other personal account data.
 
 ```sh
-geniustasker metrics list --scope personal:OWNER --json
-geniustasker metrics list --scope project:PROJECT --json
-geniustasker metrics list --scope project:PROJECT --id METRIC_UUID --json
-geniustasker metrics list --scope project:PROJECT --collection metricObservations --json
-geniustasker metrics list --scope personal:OWNER --collection personalMetricCorrections --json
+geniustasker metrics list --scope personal:OWNER --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --id METRIC_UUID --json --environment development --context tasker-dev
+geniustasker metrics list --scope project:PROJECT --collection metricObservations --json --environment development --context tasker-dev
+geniustasker metrics list --scope personal:OWNER --collection personalMetricCorrections --json --environment development --context tasker-dev
 geniustasker commands describe --kind metric.create --json
 geniustasker workflow show --topic metrics --json
 ```
 
-Use the chosen environment/context consistently, including
-`--environment production` for production data. `resources list` also supports
+Keep your current environment and context. For TestFlight use
+`--environment production --context tasker-beta` on account commands. `resources list` also supports
 `metrics` in project scopes and `personalMetrics` in the connected personal
 scope. In MCP prefer `tasker_read_metrics` with that same collection and scope.
 Select `metricObservations` / `personalMetricObservations` for the current

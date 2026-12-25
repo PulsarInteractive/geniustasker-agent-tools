@@ -1,8 +1,8 @@
 # Shared project filters
 
 Keep a reusable task selection for a project’s members. Filters are separate
-from personal list, table or Kanban layout preferences. Creating a filter does
-not change the project’s sprint configuration or install default tags.
+from personal list and table preferences. A new filter leaves project settings
+and tags unchanged.
 
 Discover `capabilities` before using this guide. The connected service must
 advertise `filters` and `filter.create`, `filter.update`, `filter.delete`.
@@ -11,11 +11,11 @@ Client support alone does not prove those operations are deployed.
 ## Read before writing
 
 ```sh
-geniustasker resources list --scope project:PROJECT_ID --collection filters --json
-geniustasker resources list --scope project:PROJECT_ID --collection tags --json
+geniustasker resources list --scope project:PROJECT_ID --collection filters --json --environment development --context tasker-dev
+geniustasker resources list --scope project:PROJECT_ID --collection tags --json --environment development --context tasker-dev
 ```
 
-Use actual IDs from authorized results. Read members, sprints and tasks when
+Use actual IDs from authorized results. Read members and tasks when
 selecting them. A name is a label, not an identity: renaming a filter preserves
 its ID and the views that reference it. Prefer updating an existing filter over
 creating duplicates.
@@ -41,9 +41,7 @@ A create draft uses `kind: "filter.create"`, the actual project `scope` and
     "assignees": [],
     "statuses": ["New", "InProgress"],
     "priorities": [],
-    "sprints": [],
     "epics": [],
-    "placement": null,
     "blocked": null
   }
 }
@@ -52,8 +50,8 @@ A create draft uses `kind: "filter.create"`, the actual project `scope` and
 Categories combine with AND. Values within a category combine with OR; `allTags`
 changes tags to AND. Empty arrays leave that category unrestricted. Use
 `unassigned` in assignees for tasks without an owner. Statuses are `New`,
-`InProgress`, `Done`; priorities `Low`, `Normal`, `High`, `Urgent`; placement is
-`Ordinary`, `Backlog`, `Sprint`, or null. `blocked` is true, false or null.
+`InProgress`, `Paused` and `Done`. Priorities are `Low`, `Normal`, `High` and
+`Urgent`. `blocked` is true, false or null.
 
 Current bounds: 50 shared filters per project, names of 2–50 characters, query
 up to 256 characters, up to 100 distinct references per category and 8 KiB of
