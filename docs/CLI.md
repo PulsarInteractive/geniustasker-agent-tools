@@ -90,7 +90,7 @@ for binding, importance, permissions, recovery and hosted MCP equivalents.
 Requires Node.js 22.13 or newer. To connect to the account you use in TestFlight, run the following commands once the pinned version is available on npm.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.30
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.31
 geniustasker auth login --environment production --context tasker-beta
 geniustasker whoami --environment production --context tasker-beta --json
 geniustasker capabilities --environment production --context tasker-beta --json
@@ -185,7 +185,7 @@ launching stdio servers with this entry (adjust environment/context as needed):
         "-y",
         "--prefer-offline",
         "--ignore-scripts",
-        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31",
         "mcp",
         "--environment",
         "production",
@@ -589,12 +589,12 @@ Use a small index first, then fetch only the page you need:
 geniustasker memories list --json --environment development --context tasker-dev
 geniustasker resources list --scope memory:ID --collection pageIndex --json --environment development --context tasker-dev
 geniustasker resources list --scope memory:ID --collection pages --path brand/identity --json --environment development --context tasker-dev
+geniustasker resources list --scope memory:ID --collection pages --id PAGE_ID --json --environment development --context tasker-dev
 ```
 
-Documentation pages contain Markdown blocks with stable IDs, a path, tags and optional
-source provenance. Preserve IDs when editing; do not relabel a proposal as a
-verified fact. `pages --id ID` also reads one page. A targeted read has no change
-cursor; obtain one from a complete collection inventory when watching updates.
+Choose either the verified page ID or its path. A targeted read has no change
+cursor. Obtain one from a complete collection inventory when watching updates.
+Preserve block IDs and sources when editing. Keep proposals distinct from verified facts.
 Commands `memory.create`, `memory.update`, `memory.page.create` and
 `memory.page.update` require `memory:write`. Use `memory.page.delete`
 only to retire one non-folder page. Manage folders and whole-space
@@ -780,10 +780,46 @@ For project diagnostics, distinct permissions, resumable file uploads and per-it
 
 ```sh
 geniustasker guides components --file selected-components.json --environment development --context tasker-dev
-geniustasker media prepare --scope memory:studio --epoch EPOCH --file illustration.png --content-type image/png --environment development --context tasker-dev
 ```
 
-The first command reads a bounded selection of links, task cards or table rows.
-The media command prepares one local file. Upload it with the returned operation ID,
-then place the image asset in the selected page’s body.
+This reads a bounded selection of links, task cards or table rows.
 See [live components](MEMORY.md#live-components-in-documentation).
+
+### Illustrate a chapter
+
+Use `geniustasker commands describe --kind memory.page.create --json` for the
+visitor guide example. Its second chapter explains where to collect a badge.
+Use your actual parent, sibling order and evidence. The image’s `alt` describes
+the route. Its `caption` explains when the route helps and cites the map.
+
+Read the chapter by ID first if it exists. With `memory:read` and `media:read`,
+compare an approved local image with a possible match in the same space before uploading.
+
+```sh
+geniustasker media compare --scope memory:ID --id ASSET_ID --file map.webp --json --environment development --context tasker-dev
+```
+
+If `identical` is true, reuse the published `assetId`. When the intended block,
+placement, wording and source already match, skip the page write as well.
+If a new image is needed, check `memory:read`, `media:write`, permission to edit
+that space and `mediaUploadAvailable`. Prepare only the approved file. Keep its
+operation ID for the upload and any retry.
+
+```sh
+geniustasker media prepare --scope memory:ID --epoch EPOCH --file map.webp --content-type image/webp --json --environment development --context tasker-dev
+geniustasker media upload --operation OPERATION_ID --json --environment development --context tasker-dev
+```
+
+Wait for `published: true`. Placing the image requires a separate authorized
+page edit with `memory:write`. Use the returned `assetId` and keep `text` empty on the image block.
+For an existing page use `memory.page.update` with its current revision and the
+complete ordered block list. Preserve untouched blocks. Keep drafts private.
+After publication, reread the saved page and select its **page revision** and
+**block ID**. With `memory:read` and `media:read`, inspect a preview in a new file.
+
+```sh
+geniustasker memory view-image --scope memory:ID --page PAGE_ID --block BLOCK_ID --revision PAGE_REVISION --file preview.webp --json --environment development --context tasker-dev
+```
+
+Check the returned asset ID and the actual preview against the approved image.
+If the page changed, reread it before deciding whether any edit remains.

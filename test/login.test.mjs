@@ -279,6 +279,72 @@ test('real PKCE loopback ignores wrong state/duplicate values and validates the 
   await assert.rejects(fetch(authorization.searchParams.get('redirect_uri')));
 });
 
+for (const [language, preference, approved, message, instruction] of [
+  [
+    'fr',
+    'fr-CA,fr;q=0.9,en;q=0.7',
+    true,
+    'Autorisation reçue',
+    'Vérifie que la connexion a réussi.',
+  ],
+  ['fr', 'en;q=0.4,fr-FR;q=0.9', false, 'Accès refusé', 'L’agent n’a obtenu aucun nouvel accès.'],
+  ['en', 'fr;q=0,en-GB', true, 'Authorization received', 'Check whether the connection succeeded.'],
+  ['en', 'de-DE', false, 'Access declined', 'This request granted no new access.'],
+]) {
+  test(`browser receipt is static and private (${language}, approved=${approved})`, async (t) => {
+    const f = await fixture(
+      t,
+      () => {
+        assert.ok(approved, 'a refusal must not exchange a code');
+        return Response.json(tokens());
+      },
+      { authenticated: false },
+    );
+    const login = browserLogin(f.client, {
+      lifetimeMs: 5000,
+      openBrowser: async (value) => {
+        const request = new URL(value).searchParams;
+        const callback = new URL(request.get('redirect_uri'));
+        const state = request.get('state');
+        const answer = approved ? '00.synthetic-code' : 'access_denied';
+        callback.searchParams.set('state', state);
+        callback.searchParams.set(approved ? 'code' : 'error', answer);
+        const response = await fetch(callback, {
+          headers: { 'Accept-Language': preference + ',x-private' },
+        });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+        assert.equal(
+          response.headers.get('content-security-policy'),
+          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        );
+        const html = await response.text();
+        const fr = language === 'fr';
+        assert.ok(html.includes(`<html lang="${language}">`));
+        assert.ok(html.includes(`<title>GeniusTasker · ${message}</title>`));
+        const heading = html.match(/<h1>(.*?)<\/h1>/su)?.[1];
+        assert.equal(heading?.replace(/<svg\b.*?<\/svg>/su, '').trim(), message);
+        assert.ok(html.includes(fr ? 'Retourne dans ton terminal' : 'Return to your terminal'));
+        assert.ok(html.includes(fr ? 'Tu peux fermer cet onglet.' : 'You can close this tab.'));
+        assert.ok(html.includes(instruction));
+        assert.doesNotMatch(html, /\bconnected\b|\bconnecté\b|gta1\.|x-private/iu);
+        assert.ok(!html.includes(state) && !html.includes(answer));
+        assert.doesNotMatch(
+          html,
+          /<(?:script|img|link|form|iframe|object|a|foreignObject)\b|\s(?:src|href|on\w+|http-equiv)=|url\(|@import/iu,
+        );
+      },
+    });
+    if (approved) {
+      assert.equal((await login).connected, true);
+    } else {
+      await assert.rejects(login, { code: 'access_denied' });
+    }
+  });
+}
+
 test('PKCE cancellation returns a bounded failure and releases the credential lock', async (t) => {
   const f = await fixture(t, () => assert.fail('no token exchange'), { authenticated: false });
   await assert.rejects(

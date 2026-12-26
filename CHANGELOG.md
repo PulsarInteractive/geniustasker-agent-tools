@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.31
+
+- Show a short English or French browser receipt when a terminal sign-in is approved or declined. The terminal still confirms the connection.
+- Correct the command for reading a Documentation page by ID. Show how to place a published illustration in a chapter, reuse the same file and verify the image a reader sees.
+
 ## 0.1.0-beta.30
 
 - Start the pinned MCP server from the plugin directory even when an older global CLI exists. The launcher uses an npm alias and reuses the cached package without running install scripts.

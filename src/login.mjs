@@ -12,9 +12,143 @@ function callbackPage(response, approved) {
     'Content-Security-Policy',
     "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   );
-  response.end(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>GeniusTasker · ${approved ? 'Authorization received' : 'Access declined'}</title><style>:root{font-family:system-ui,sans-serif;color:#18232b;background:#f4f6f7}body{margin:0;padding:80px 20px}main{max-width:440px;margin:auto;padding:36px;border:1px solid #d5dde2;border-radius:22px;background:#fff}b{color:#6139d7;font-size:14px}h1{font-size:26px;line-height:1.3;margin:28px 0 12px;letter-spacing:-.6px}p{font-size:15px;line-height:1.7;color:#52616b}small{display:block;margin-top:28px;color:#52616b}@media(prefers-color-scheme:dark){:root{background:#080b10;color:#edf1f3}main{background:#12171f;border-color:#303b47}p,small{color:#a7b3bd}b{color:#b19aff}}</style><main><b>GeniusTasker</b><h1>${approved ? 'Authorization received.' : 'Access declined.'}</h1><p>${approved ? 'Return to your terminal. It is securely completing the connection with the access you chose.' : 'This request has no access to your account. You can return to your terminal.'}</p><small>You can close this tab.</small></main></html>`,
-  );
+  // Match only the two fixed translations. Keep browser order for equal weights.
+  let french = false;
+  let priority = 0;
+  for (const item of (response.req.headers['accept-language'] ?? '').split(',')) {
+    const match =
+      /^\s*(fr|en)(?:-[a-z0-9]{1,8})*\s*(?:;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/i.exec(
+        item,
+      );
+    if (!match) {
+      continue;
+    }
+    const weight = Number(match[2] ?? 1);
+    if (weight > priority) {
+      french = match[1].toLowerCase() === 'fr';
+      priority = weight;
+    }
+  }
+  const copy = french
+    ? {
+        lang: 'fr',
+        received: 'Autorisation reçue',
+        declined: 'Accès refusé',
+        close: 'Tu peux fermer cet onglet.',
+        back: 'Retourne dans ton terminal',
+        verify: 'Vérifie que la connexion a réussi.',
+        refusal: 'L’agent n’a obtenu aucun nouvel accès.',
+      }
+    : {
+        lang: 'en',
+        received: 'Authorization received',
+        declined: 'Access declined',
+        close: 'You can close this tab.',
+        back: 'Return to your terminal',
+        verify: 'Check whether the connection succeeded.',
+        refusal: 'This request granted no new access.',
+      };
+  const title = approved ? copy.received : copy.declined;
+  // Official entry brand.svg, inlined so the loopback page never loads an asset.
+  const mark =
+    '<svg class="sh-face" viewBox="0 0 220 150" role="img" aria-label="Genius"><g class="ck-head"><rect x="62.5" y="12" width="102.5" height="110" rx="24.5" fill="#40359F"/><rect x="55" y="12" width="102.5" height="110" rx="24.5" fill="#7148DE"/><g class="ck-eyes"><circle class="ck-eye" cx="90.7" cy="67" r="8.9" fill="#fff"/><circle class="ck-eye" cx="129.6" cy="67" r="8.9" fill="#fff"/></g><g stroke="#fff" stroke-linecap="round" fill="none"><path class="ck-brow ck-brow-l" d="M80.8 48.6L100.5 53" stroke-width="5"/><path class="ck-brow ck-brow-r" d="M119.5 51.2L139.8 46" stroke-width="5"/><path class="ck-mouth" d="M89 87.6C100 100 120 100 131.5 86.6" stroke-width="4.6"/></g></g></svg>';
+  response.end(`<!doctype html>
+<html lang="${copy.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GeniusTasker · ${title}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    color: #17191c;
+    --ground: #f2f1f0; --surface: #fff; --muted: #555961;
+    --edge: rgba(38,33,27,.14); --rule: rgba(38,33,27,.12);
+    --accent: #4e33c4; --positive: #1e8a57;
+    --tint: rgba(124,92,246,.12); --shadow: rgba(78,51,196,.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color: #f6f7f8;
+      --ground: #15171b; --surface: #171a1e; --muted: #b0b5be;
+      --edge: rgba(255,255,255,.14); --rule: rgba(255,255,255,.1);
+      --accent: #b5a6ff; --positive: #5fd39a;
+      --tint: rgba(124,92,246,.15); --shadow: rgba(181,166,255,.22);
+    }
+  }
+  * { box-sizing: border-box }
+  body {
+    display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+    min-height: 100vh; min-height: 100svh; margin: 0; padding: 40px 24px;
+    background: radial-gradient(ellipse at 50% 0%, var(--tint), transparent 70%), var(--ground);
+    font: 400 15px/1.5 Rubik, system-ui, sans-serif; overflow-wrap: anywhere;
+  }
+  main {
+    width: 100%; max-width: 528px; padding: 40px;
+    background: var(--surface); border: 1px solid var(--edge); border-radius: 24px;
+    box-shadow: 0 18px 54px -28px var(--shadow), 0 4px 12px -8px var(--rule);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 680; letter-spacing: -.035em }
+  .mark { display: grid; place-content: center; flex: none; width: 36px; height: 36px; overflow: hidden }
+  .sh-face { width: 60px; height: 41px; transform: translateY(2px) }
+  h1 {
+    display: flex; align-items: center; gap: 12px; margin: 36px 0 10px;
+    font-size: 32px; font-weight: 650; line-height: 1.12; letter-spacing: -.038em; text-wrap: balance;
+  }
+  h1 svg { flex: none; color: var(--${approved ? 'positive' : 'muted'}) }
+  p { color: var(--muted); margin: 0 }
+  .next {
+    display: flex; align-items: flex-start; gap: 14px;
+    margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule);
+  }
+  .next svg { flex: none; color: var(--accent) }
+  .next strong { font-size: 17px; font-weight: 600; letter-spacing: -.015em }
+  .next p { margin-top: 3px }
+  @media (max-width: 799px) {
+    h1 { margin-top: 22px; font-size: 28px }
+  }
+  @media (max-width: 520px) {
+    body { padding: 16px 10px }
+    main { padding: 26px 20px; border-radius: 18px }
+    h1 { align-items: flex-start; gap: 9px; font-size: 25px }
+    h1 svg { width: 24px; height: 24px; margin-top: 2px }
+  }
+  @media (max-width: 340px) {
+    body { padding: 8px 4px }
+    main { padding-inline: 12px }
+    .brand { flex-wrap: wrap }
+    h1 { font-size: 23px }
+    h1, .next { flex-direction: column }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="mark" aria-hidden="true">${mark}</span>GeniusTasker</div>
+  <h1>
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="${approved ? 'M8 12l3 3 5-6' : 'M9 9l6 6M15 9l-6 6'}"/>
+    </svg>
+    ${title}
+  </h1>
+  <p>${copy.close}</p>
+  <div class="next">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <path d="M7 8l4 4-4 4M13 16h4"/>
+    </svg>
+    <div>
+      <strong>${copy.back}</strong>
+      <p>${approved ? copy.verify : copy.refusal}</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>`);
 }
 
 function loginResult(session) {

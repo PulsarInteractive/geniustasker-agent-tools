@@ -190,8 +190,28 @@ const guidance = {
     'memory-editorial',
     'This creates a shared page. ' +
       draft +
-      'Read the intended parent with tasker_memory_tree and check existing paths. Use a new stable page ID, null expectedRevision, unique path and stable block IDs. Set parentId for hierarchy and order for reading order. Use directory true for a folder. Check the saved page and parent.',
-    { title: 'Review', path: 'team/review', blocks: [paragraph] },
+      'Check path, parentId and order via tasker_memory_tree. Use a new ID, null expectedRevision and stable block IDs. Folders use directory true. Replace sample IDs and sources. Reuse identical assets in this space. Verify with tasker_memory_view_image at the saved page revision.',
+    {
+      title: 'Collect your badge',
+      path: 'visitors/arrival',
+      parentId: 'visitor-guide',
+      order: 2,
+      blocks: [
+        {
+          id: 'check-in',
+          kind: 'markdown',
+          text: 'Show your booking at Desk B or, after hours, at reception.',
+        },
+        {
+          id: 'desk-map',
+          kind: 'image',
+          assetId: 'published-map-id',
+          text: '',
+          alt: 'Desk B is left of the stairs.',
+          caption: 'Step-free access via Main Hall. Visitor map, rev. 3.',
+        },
+      ],
+    },
   ],
   'memory.page.update': [
     'memory-editorial',

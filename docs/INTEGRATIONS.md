@@ -20,10 +20,10 @@ TestFlight, the bundled plugin and the public MCP examples use production with t
 For example, to connect a production context to a direct Codex MCP server:
 
 ```sh
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 auth login --environment production --context tasker-beta
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 whoami --environment production --context tasker-beta --json
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 capabilities --environment production --context tasker-beta --json
-codex mcp add geniustasker-production -- npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 mcp --environment production --context tasker-beta
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 auth login --environment production --context tasker-beta
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 whoami --environment production --context tasker-beta --json
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 capabilities --environment production --context tasker-beta --json
+codex mcp add geniustasker-production -- npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 mcp --environment production --context tasker-beta
 ```
 
 If you use the bundled plugin, run only the first three commands. Check the account and active profile before working. Confirm the relevant collections, commands and feature flags in `capabilities`. If the service returns `agents_not_enabled`, agent access still needs to be enabled for that account.
@@ -33,10 +33,10 @@ If you use the bundled plugin, run only the first three commands. Check the acco
 Use these commands only for an app connected to development.
 
 ```sh
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 auth login --environment development --context tasker-dev
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 whoami --environment development --context tasker-dev --json
-npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 capabilities --environment development --context tasker-dev --json
-codex mcp add geniustasker-development -- npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.30 mcp --environment development --context tasker-dev
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 auth login --environment development --context tasker-dev
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 whoami --environment development --context tasker-dev --json
+npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 capabilities --environment development --context tasker-dev --json
+codex mcp add geniustasker-development -- npx -y --prefer-offline --ignore-scripts geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31 mcp --environment development --context tasker-dev
 ```
 
 Restart the host as needed, then inspect its MCP list. Ask the agent to read its

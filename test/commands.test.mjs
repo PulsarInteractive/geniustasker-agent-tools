@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile, lstat, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { CommandJournal, validateCommand, readCommandFile } from '../src/commands.mjs';
+import { CommandJournal, commandHelp, validateCommand, readCommandFile } from '../src/commands.mjs';
 import { credentials } from '../src/client.mjs';
 import { main } from '../src/cli.mjs';
 import { fixture, tokens, origin } from './helpers.mjs';
@@ -300,6 +300,167 @@ test('CLI prepare/retry/inspect operates on files without putting text or tokens
     'confirmed',
   );
   assert.ok(!stdout.includes('gta1.'));
+});
+
+test('the chapter example uses a published image and keeps the source with the illustration', () => {
+  const { exampleData, instruction } = commandHelp({ kind: 'memory.page.create' }).guidance;
+  assert.ok(exampleData.parentId && Number.isInteger(exampleData.order));
+  const [paragraph, image] = exampleData.blocks;
+  assert.equal(paragraph.kind, 'markdown');
+  assert.notEqual(image.id, paragraph.id);
+  assert.deepEqual(Object.keys(image).sort(), ['alt', 'assetId', 'caption', 'id', 'kind', 'text']);
+  assert.equal(image.kind, 'image');
+  assert.equal(image.text, '');
+  assert.ok(image.assetId && image.alt && image.caption !== image.alt);
+  assert.match(image.caption, /map.*rev/i);
+  assert.match(instruction, /tasker_memory_view_image/);
+  assert.match(instruction, /reuse/i);
+});
+
+test('the documented page lookup verifies an uploaded image and compares it without a second write', async (t) => {
+  const docs = await readFile(new URL('../docs/CLI.md', import.meta.url), 'utf8');
+  const lookup = docs.match(
+    /^geniustasker (resources list --scope memory:ID --collection pages --id PAGE_ID) /m,
+  );
+  assert.ok(lookup, 'document the complete CLI lookup by page ID');
+  const scope = 'memory:studio';
+  const pageId = 'arrival';
+  const bytes = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvA8ACAAdQjmb3pv+BiOh/AAA=', 'base64');
+  const { exampleData } = commandHelp({ kind: 'memory.page.create' }).guidance;
+  const image = exampleData.blocks[1];
+  const writes = [];
+  let asset, chapter;
+  const f = await fixture(t, async (url, options) => {
+    const { pathname, searchParams } = new URL(url);
+    const query = Object.fromEntries(searchParams);
+    if (options.method !== 'GET') {
+      writes.push(options.method);
+    }
+    if (pathname.endsWith('/media/sessions')) {
+      const { id, fileName, size, sha256 } = JSON.parse(options.body);
+      asset = { id, fileName, size, sha256, ownerId: 'publisher' };
+      return Response.json({ ...asset, state: 'pending', published: false });
+    }
+    if (pathname.endsWith('/media/content')) {
+      assert.deepEqual(Buffer.from(options.body), bytes);
+      return Response.json({});
+    }
+    if (pathname.endsWith('/media/actions')) {
+      assert.equal(JSON.parse(options.body).action, 'publish');
+      return Response.json({ ...asset, state: 'stored', published: true });
+    }
+    if (pathname.endsWith('/commands')) {
+      const request = JSON.parse(options.body);
+      assert.equal(request.kind, 'memory.page.create');
+      assert.equal(request.data.blocks[1].assetId, asset.id);
+      chapter = { id: request.id, revision: '7', data: request.data };
+      return Response.json({
+        ...receipt(request),
+        items: [
+          { id: chapter.id, revision: chapter.revision, collection: 'pages', deleted: false },
+        ],
+        affectedCollections: ['pages'],
+      });
+    }
+    assert.equal(query.scope, scope);
+    if (pathname.endsWith('/memory/image')) {
+      assert.deepEqual(query, { scope, pageId, blockId: image.id, revision: '7' });
+      const selection = {
+        ...query,
+        assetId: asset.id,
+        assetRevision: '2',
+        originalBytes: bytes.length,
+        originalContentType: 'image/webp',
+      };
+      return new Response(bytes, {
+        headers: {
+          'Content-Type': 'image/webp',
+          'X-Genius-Image-Version': JSON.stringify(selection),
+        },
+      });
+    }
+    assert.ok(pathname.endsWith('/resources'));
+    const { collection, id } = query;
+    if (collection === 'pages') {
+      assert.equal(id, pageId);
+      return Response.json({ scope, collection, items: [chapter] });
+    }
+    assert.deepEqual(query, { scope, collection: 'assets', id: asset.id });
+    return Response.json({
+      scope,
+      collection,
+      items: [{ id, revision: '2', data: { sha256: asset.sha256, sizeBytes: bytes.length } }],
+    });
+  });
+  const run = async (...args) => {
+    let output = '';
+    const code = await main([...args, '--origin', origin, '--allow-local', '--json'], {
+      directory: f.directory,
+      fetchImpl: f.transport.fetch,
+      stdout: {
+        write: (text) => {
+          output += text;
+        },
+      },
+      stderr: { write: (text) => assert.fail(text) },
+    });
+    assert.equal(code, 0);
+    return JSON.parse(output).data;
+  };
+  const file = join(f.directory, 'map.webp');
+  const localFile = ['--scope', scope, '--file', file];
+  await writeFile(file, bytes);
+  const prepared = await run(
+    'media',
+    'prepare',
+    ...localFile,
+    '--epoch',
+    'studio',
+    '--content-type',
+    'image/webp',
+  );
+  const uploaded = await run('media', 'upload', '--operation', prepared.operationId);
+  assert.equal(uploaded.published, true);
+  image.assetId = uploaded.assetId;
+  const journal = new CommandJournal(f.client);
+  const create = await journal.prepare({
+    scope,
+    epoch: 'studio',
+    id: pageId,
+    expectedRevision: null,
+    kind: 'memory.page.create',
+    data: exampleData,
+  });
+  assert.equal((await journal.retry(create.operationId)).source, 'server');
+  assert.equal((await journal.retry(create.operationId)).source, 'local_receipt');
+  const page = await run(
+    ...lookup[1].replace('memory:ID', scope).replace('PAGE_ID', pageId).split(' '),
+  );
+  const [saved] = page.items;
+  assert.deepEqual(saved.data, exampleData);
+  const block = saved.data.blocks.find((item) => item.kind === 'image');
+  const selection = ['--scope', scope, '--page', saved.id, '--block', block.id];
+  const preview = await run(
+    'memory',
+    'view-image',
+    ...selection,
+    '--revision',
+    saved.revision,
+    '--file',
+    join(f.directory, 'preview.webp'),
+  );
+  assert.equal(preview.assetId, uploaded.assetId);
+  assert.equal(preview.revision, saved.revision);
+  assert.deepEqual(await readFile(preview.file), bytes);
+  const compared = await run('media', 'compare', ...localFile, '--id', block.assetId);
+  assert.equal(compared.identical, true);
+  assert.equal(compared.assetId, uploaded.assetId);
+  await writeFile(file, Buffer.concat([bytes, Buffer.of(0)]));
+  assert.equal(
+    (await run('media', 'compare', ...localFile, '--id', block.assetId)).identical,
+    false,
+  );
+  assert.deepEqual(writes, ['POST', 'PUT', 'POST', 'POST']);
 });
 
 test('knowledge fields permit page restrictions and images without membership escalation', () => {

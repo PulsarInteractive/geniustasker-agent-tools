@@ -200,6 +200,21 @@ Image/PDF/text support and byte limits come from capabilities, not guesswork.
 Report what was actually stored, verified, skipped and still pending without
 exposing private source content.
 
+### Check the illustrated chapter
+
+Place the illustration next to the step it explains. For example, a visitor
+guide can put a map below the directions to Desk B. Use an image block with
+a stable block ID, the published `assetId`, empty `text`, an `alt` that
+locates the desk and a `caption` that cites the map and its revision. The
+CLI example in `commands describe --kind memory.page.create` shows the shape.
+Use the actual parent and sibling order. When editing an existing chapter,
+preserve every untouched block and its ID. Skip an identical edit.
+
+Reread the publication and inspect that block with `tasker_memory_view_image`
+when available. Use the saved page's revision and the image block ID. Check
+the actual preview and the link from the parent. If you have only a draft
+or lack permission to preview, report what remains unverified.
+
 ## Page access
 
 A memory can define `contentRoles` (stable IDs and display names). Membership
