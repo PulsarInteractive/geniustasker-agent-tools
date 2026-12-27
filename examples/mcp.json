@@ -6,7 +6,7 @@
         "-y",
         "--prefer-offline",
         "--ignore-scripts",
-        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.32",
         "mcp",
         "--environment",
         "production",

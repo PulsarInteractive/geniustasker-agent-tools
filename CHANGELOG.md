@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.32
+
+- Explain which settings control alerts when a project question opens or closes. To hear when an agent opens a question, enable both project questions and agent activity. Individual answers never trigger alerts.
+- Show how to retrieve results with the account and agent profile that opened the question. Anonymous questions show only final counts after closure.
+
 ## 0.1.0-beta.31
 
 - Show a short English or French browser receipt when a terminal sign-in is approved or declined. The terminal still confirms the connection.

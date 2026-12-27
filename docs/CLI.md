@@ -90,7 +90,7 @@ for binding, importance, permissions, recovery and hosted MCP equivalents.
 Requires Node.js 22.13 or newer. To connect to the account you use in TestFlight, run the following commands once the pinned version is available on npm.
 
 ```sh
-npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.31
+npm install -g @pulsarinteractive/geniustasker@0.1.0-beta.32
 geniustasker auth login --environment production --context tasker-beta
 geniustasker whoami --environment production --context tasker-beta --json
 geniustasker capabilities --environment production --context tasker-beta --json
@@ -185,7 +185,7 @@ launching stdio servers with this entry (adjust environment/context as needed):
         "-y",
         "--prefer-offline",
         "--ignore-scripts",
-        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.31",
+        "geniustasker-plugin@npm:@pulsarinteractive/geniustasker@0.1.0-beta.32",
         "mcp",
         "--environment",
         "production",
