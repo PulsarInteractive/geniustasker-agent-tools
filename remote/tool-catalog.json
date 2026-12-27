@@ -4217,7 +4217,7 @@
 		"title": "Read my notification settings",
 		"route": "notification/settings",
 		"scopes": ["notifications:read"],
-		"description": "Read account categories and separate progress filters. Null means no explicit choice. Use projects for assignments, mentions for direct mentions, project_questions for decisions, ticket_comments and ticket_updates for followed work. Agent activity also needs agent_activity. Check progress.accountEnabled and the relevant filter for goals, levels or completed tasks. Device delivery still depends on OS permission.",
+		"description": "Read account categories and separate progress filters. Null means no explicit choice. Use projects for assignments, mentions for direct mentions, project_questions for opening and closing questions only, ticket_comments and ticket_updates for followed work. Agent activity also needs agent_activity. Check progress.accountEnabled and the relevant filter for goals, levels or completed tasks. Device delivery still depends on OS permission.",
 		"inputSchema": {
 			"type": "object",
 			"properties": {},

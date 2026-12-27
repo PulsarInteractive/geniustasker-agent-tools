@@ -148,7 +148,12 @@ Skip edits and comments whose only purpose is to show activity.
 Respect unfollow even after reassignment. Check `following` for ordinary
 comments (`ticket_comments`) and material changes (`ticket_updates`).
 Use `projects` for assignments only, `mentions` for direct mentions,
-`project_questions` for questions and replies and `deadlines` for reminders.
+and `deadlines` for reminders. Use `project_questions` for opening and closing
+questions sent to the person. Answers never trigger alerts. New questions
+from an agent also need `agent_activity`. If asked who answered, check
+`tasker_question_answers` with the original account and agent profile.
+For anonymous questions, only final counts are available after closure.
+Never identify respondents from a guess or copy a private answer into a comment.
 A denied mention stays denied. Delegated alerts also require `agent_activity`.
 A saved work report never proves a human reply or a delivered alert.
 

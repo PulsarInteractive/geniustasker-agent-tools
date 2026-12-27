@@ -75,7 +75,7 @@ import { acquireRuntime } from './update-runtime.mjs';
 export const commands = {
   'notifications settings': {
     summary:
-      'Read personal choices, generations and progress filters with notifications:read when notificationSettingsRead is true. Null means unset. Check following for ticket_comments and ticket_updates. projects covers assignments only. mentions and project_questions are separate. Delegated alerts also need agent_activity. Never promise device delivery.',
+      'Read personal choices, generations and progress filters with notifications:read when notificationSettingsRead is true. Null means unset. Check following for ticket_comments and ticket_updates. projects covers assignments only. Check mentions separately. project_questions covers openings and closures for recipients. Answers never trigger alerts. Delegated alerts also need agent_activity. Never promise device delivery.',
     options: [],
   },
   'notifications update': {

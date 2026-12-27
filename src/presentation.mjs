@@ -44,7 +44,7 @@ export function withFeedbackDiscovery(capabilities) {
         ? 'Read tasker_notification_settings. Ask before changing any personal choice.'
         : 'This profile can read tasker_notification_settings but cannot change those choices.',
     purposes:
-      'projects covers assignments to you. mentions and project_questions are separate. Check ticket_comments and ticket_updates for a followed ticket. Agent activity also needs agent_activity.',
+      'projects covers assignments to you. Check mentions separately. project_questions covers openings and closures for recipients. Answers never trigger alerts. Check ticket_comments and ticket_updates for a followed ticket. Agent activity also needs agent_activity.',
     delivery: 'Following and a saved preference cannot confirm device delivery.',
   };
   return {

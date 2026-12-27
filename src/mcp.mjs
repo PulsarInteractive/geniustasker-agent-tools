@@ -222,7 +222,7 @@ export function createMcpServer(client) {
   }
   register(
     'tasker_notification_settings',
-    'When notificationSettingsRead is true, read personal choices including invitations with notifications:read. No scope or user ID. Null means unset. For goals, levels and tasks check progress.accountEnabled and filters. Check following for ticket_comments and ticket_updates. projects covers assignments only. mentions and project_questions are separate. Delegated alerts also need agent_activity. Never promise device delivery.',
+    'When notificationSettingsRead is true, read personal choices including invitations with notifications:read. No scope or user ID. Null means unset. For goals, levels and tasks check progress.accountEnabled and filters. Check following for ticket_comments and ticket_updates. projects covers assignments only. Check mentions separately. project_questions covers openings and closures for recipients. Answers never trigger alerts. Delegated alerts also need agent_activity. Never promise device delivery.',
     z.object({}).strict(),
     () => readNotificationSettings(client),
     false,

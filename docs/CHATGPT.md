@@ -84,7 +84,9 @@ assigned.
 
 Use `ticket_updates` for important changes such as reopening, `projects`
 for assignments only, `mentions` for direct mentions and `project_questions`
-for questions and replies. Alerts from your agent also need `agent_activity`.
+for questions addressed to you when they open or close. New questions come
+from an agent, so they also need `agent_activity`. Individual answers never
+trigger alerts. Ask the original agent profile to check the results.
 Creating tickets gives the agent no permission to follow or enable alerts.
 
 Choose `conversations` for chat, `invitations` for contact requests and project

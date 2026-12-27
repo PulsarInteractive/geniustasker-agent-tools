@@ -156,6 +156,7 @@ test('collaboration guidance separates personal reads, explicit decisions and al
   const read = tools.find((tool) => tool.name === 'tasker_notification_settings');
   assert.match(read.description, /projects for assignments.*ticket_comments.*ticket_updates/);
   assert.match(read.description, /also needs agent_activity/);
+  assert.match(read.description, /project_questions for opening and closing questions only/);
   assert.match(connection, /invitations for contact requests and project invitations/);
   assert.match(connection, /Notification access grants no access to messages or invitations/);
 });
@@ -184,6 +185,8 @@ test('notification guidance separates following, account consent and delegated w
     assert.match(text, /following for ticket_comments and ticket_updates/);
     assert.match(text, /projects covers assignments only/i);
     assert.match(text, /mentions.*project_questions/);
+    assert.match(text, /project_questions covers openings and closures/i);
+    assert.match(text, /answers (never trigger|do not trigger) alerts/i);
     assert.match(text, /delegated alerts also .*agent_activity/i);
     assert.match(text, /device delivery/);
   }
@@ -201,6 +204,12 @@ test('notification guidance separates following, account consent and delegated w
   );
   assert.match(skill, /idempotency_mismatch`, stop.*Do not retry through a different assistant/);
   assert.match(skill, /revision_conflict`, reread the same ticket.*latest revision only if/);
+  for (const text of [project, workflow({ topic: 'connection' }).steps.join(' '), skill]) {
+    assert.doesNotMatch(text, /questions and replies/i);
+    assert.match(text, /opening and closing questions/i);
+    assert.match(text, /answers never trigger alerts/i);
+  }
+  assert.match(skill, /tasker_question_answers.*original.*profile/i);
   assert.match(project, /Never reroute a denied mention/);
   assert.match(project, /one ticket or forty never authorizes following/);
   assert.match(project, /Respect unfollow even on reassignment/);

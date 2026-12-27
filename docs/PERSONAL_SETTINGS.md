@@ -69,10 +69,16 @@ Match the request to one choice. Each choice applies across the account.
 | `levels`            | Level alerts                                              |
 | `tasks`             | Task completion summaries                                 |
 | `mentions`          | Direct mentions                                           |
-| `project_questions` | Project questions and replies                             |
+| `project_questions` | New and closed questions addressed to you                 |
 | `ticket_comments`   | Ordinary comments on followed tickets                     |
 | `ticket_updates`    | Meaningful changes on followed tickets, such as reopening |
 | `agent_activity`    | Additional permission for alerts from delegated work      |
+
+If you want to hear when a question opens, also enable `agent_activity`.
+An agent opens the question and both choices apply. Individual answers
+never trigger alerts. If you asked for the results, use the account and
+agent profile that opened the question. Anonymous questions show only
+final counts after closure.
 
 Clarify whether “messages” means chat or comments on a ticket. To mute
 one contact, open that conversation’s settings in the app. Leave the
