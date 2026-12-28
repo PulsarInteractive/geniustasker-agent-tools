@@ -9,6 +9,38 @@ Read the relevant tickets and Documentation. Reuse matching ticket IDs
 in the proposal and mark new items as proposed. When you authorize recording
 the plan, check for duplicates again and create only the missing deliverables.
 
+## Plan a release in two phases
+
+> For pre-release, check installation, launch and the first save. For the final release, update the listing by 16:00 in Brussels on 15 January 2027. Publish after test sign-off. Show me a plan first.
+
+Start with a read-only proposal. Reuse the current validation ticket and offer two project tags so the team can filter by phase. If the project already uses “Beta” for pre-release, reuse that name. Ask about ambiguous matches. Leave any missing label as a proposal until its creation is authorized.
+
+| Phase       | Result                   | What to track                                                                                                                                      |
+| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pre-release | Validate the build       | One ticket with three checklist items. Keep its existing prerequisites. Record who gives sign-off.                                                 |
+| Final       | Update the store listing | One ticket with the agreed deadline. The editor can start while testing continues.                                                                 |
+| Final       | Publish the release      | A separate outcome that needs test sign-off. Put the validation ID in the publishing ticket’s `dependencies`. Confirm any other required handoffs. |
+
+Suggest following the validation ticket if a decision matters. A request for a plan leaves subscriptions unchanged. Checking the last item grants no approval and never publishes anything.
+
+### Save an approved grouping
+
+Read `tags` in the project through `tasker_read_tasks` or `tasker_resources`, following every continuation. Reuse IDs, preserve existing labels and check the [shared tag rules](CLI.md#custom-project-tags) for missing labels. A tag groups tickets for filtering. Creating or moving an Epic changes the work breakdown. A saved filter changes shared configuration. Choose these independently.
+
+For example, the team agrees to add the existing Final tag to the listing ticket and set its deadline. With verified IDs and the latest revision, this is the `data` portion of `task.update` when the ticket already has the Store tag.
+
+```json
+{
+  "tags": ["store-tag-id", "final-tag-id"],
+  "enableDueDate": true,
+  "dueDate": "2027-01-15T16:00:00+01:00"
+}
+```
+
+Replace the example IDs. The tags array replaces the whole list. Omit unrelated fields. If only the date was requested, omit `tags`. Preserve the full list of other prerequisites when changing `dependencies`. Read both lists again after conflicts and verify the saved result.
+
+For ordinary creation use `task.create` with fields directly in `data`. For rich content or hierarchy in Details, `ticket.create` accepts `data.planning.tags` and `data.details` holds the repeated title, description, any dependencies and both deadline fields. In Basic, omit `parent` and `planning` and apply tags with `task.update` after reading the new ticket. Discover commands on the current connection. If grouping is unavailable, keep the same headings in the draft and say which labels remain unsaved.
+
 ## Find an existing outcome first
 
 If a search for `L'invitation` misses `L’invitation`, try `invitation` within

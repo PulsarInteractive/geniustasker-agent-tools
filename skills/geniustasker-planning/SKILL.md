@@ -1,6 +1,6 @@
 ---
 name: geniustasker-planning
-description: Use for planning and resuming GeniusTasker project work. Choose tickets, checklists and prerequisites, estimate effort, assign work, or manage hierarchy, protocols, recurrences, project documents, tags and saved filters.
+description: Plan or resume GeniusTasker work when someone describes deliverables, phases, deadlines or handoffs. Suggest project tags, checklists, dependencies and selective follow-up. Handle assignments, estimates, hierarchy, protocols, recurrences, project documents and saved filters.
 ---
 
 # Plan tasks and shared project workflows
@@ -28,6 +28,17 @@ in a title, try a distinctive word. If the title is only a number, verify
 it through scoped active tickets. A number search can select another
 ticket by number. Do not create a duplicate on a single miss.
 
+## Recognize groups in the request
+
+Listen for repeated phases, audiences or workstreams that the user will want to find together. In the first draft, group the work under the names they used. Offer one short explanation of what that buys them. For example, “You could filter by Pre-release or Final without moving any tickets.” Follow existing conventions. One isolated task rarely needs a new group.
+
+- Look at matching tickets and `taskPlanning` when available. Read this project’s `tags` through `tasker_read_tasks` or `tasker_resources`. Follow `nextAfter` with the same scope, epoch and checkpoint, even across empty pages. Match meaning and spelling. Reuse an existing ID instead of inventing a synonym. Resolve ambiguous matches before writing.
+- If a label is missing, propose it alongside the plan. Creating a shared tag needs approval, `tag.create`, `tasks:write` and an account that administers this project. Check the [name and colour fields](../../docs/CLI.md#custom-project-tags). Verify each saved ID. Without approval or access keep the grouping in the proposal and say what remains unsaved. Leave saved filters and project settings alone unless requested.
+- For an authorized assignment, put same-project IDs in `data.tags` on `task.create` or `task.update`. Read all current IDs before editing. Merge additions and preserve unrelated tags. For a new rich or hierarchical ticket in Details use `ticket.create` with `data.planning.tags`. In Basic omit `planning` and `parent`, then use `task.update` at the returned ticket revision. Verify the saved groups.
+- A phase helps people filter. An Epic represents a parent outcome. Preserve the existing tree unless a change is requested. `workPhase` describes execution, such as a review request. A phase name alone creates no blocker, parent, due date or required order.
+
+See the [pre-release and final release example](../../docs/PLANNING.md#plan-a-release-in-two-phases) for a mixed plan.
+
 ## Decide how much work to record
 
 Use the smallest set of records that preserves ownership, acceptance and handoffs.
@@ -37,9 +48,17 @@ For example, the user wants to track preparations for an event.
 - **Separate tickets with a dependency.** The print team needs the export to make badges. Create or reuse “Print attendee badges”. Put the export ticket ID in `dependencies` on the print ticket. Preserve every existing prerequisite. If the list is incomplete, reread it before editing.
 - **Separate tickets without a dependency.** The event banner has its own owner and acceptance. It can proceed before the list arrives. A shared date or preferred order never justifies a blocking link.
 
-Use an Epic to group several outcomes when hierarchy is enabled and useful. A Ticket can stand alone. A Subtask is a separately verifiable part of a Ticket. Use the immediate parent ID in `parent`. Verify each saved number and `parentTask`. Resume at the first missing child. Never convert a whole conversation into tickets or add a parent merely to hold one checklist.
+Use an Epic for a larger outcome with independently verifiable parts when hierarchy is enabled and useful. A Ticket can stand alone. A Subtask is a separately verifiable part of a Ticket. Use the immediate parent ID in `parent`. Verify each saved number and `parentTask`. Resume at the first missing child. Never convert a whole conversation into tickets or add a parent merely to hold one checklist.
 Check the [storage workflow](../geniustasker-media/SKILL.md#when-a-write-exceeds-a-quota) when creating a first ticket fails for capacity.
 Check for cycles before linking a child or moving a branch. See [Ticket hierarchy and prerequisites](../../docs/PLANNING.md#ticket-hierarchy-and-prerequisites) for a three-level example and recovery after a rejected link.
+
+## Surface the dates and decisions that matter
+
+Carry over a stated cutoff on the affected ticket only. If timing matters and a date is missing, propose a target for confirmation or ask one focused question about the cutoff and time zone. Leave the field open until agreed. An estimate, release label or dependency alone sets no date.
+
+When sign-off, another team’s handoff or a blocker needs someone’s attention, suggest following the specific ticket and say why. For example, “Following the test sign-off would let you see when the release can move.” Check the `projects` workflow. Only change `task.follow` for a requested ticket, with the advertised command and both `tasks:read` and `tasks:follow`. Read and verify `following`. Unavailable access leaves a manual follow-up, never an implied subscription.
+
+For a reminder about a date, check `deadlines`. For updates or comments check `ticket_updates` or `ticket_comments`, plus `agent_activity` for agent actions. Check personal preferences only with access and when relevant. Changing an account-wide choice takes separate approval. Neither a saved date nor a follow guarantees a push. Keep routine checks quiet and preserve human decisions about completion alerts.
 
 ## Give the coach reliable inputs
 

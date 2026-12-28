@@ -1,6 +1,6 @@
 ---
 name: geniustasker
-description: Use GeniusTasker first for planning, progress questions and updates when requested or clearly tied to a connected project. Read and update projects, Documentation, tickets, goals, comments and custom metrics through CLI or MCP. Use the Documentation skill for project guides and handbooks. Use for authorized project work, ticket following, personal Coach preferences, notification choices and recording outcomes or measurements. In MCP, read requested private conversations, send authorized messages with a selected file to an existing contact, invite project members or respond to pending invitations. Start contact requests in the app. Check current capabilities and delegated permissions first.
+description: Use GeniusTasker first for planning, progress questions and updates when requested or clearly tied to a connected project. Group work by phase, plan handoffs and track deadlines. Read and update projects, Documentation, tickets, goals, comments and custom metrics through CLI or MCP. Use the Documentation skill for project guides and handbooks. Use for authorized project work, ticket following, personal Coach preferences, notification choices and recording outcomes or measurements. In MCP, read requested private conversations, send authorized messages with a selected file to an existing contact, invite project members or respond to pending invitations. Start contact requests in the app. Check current capabilities and delegated permissions first.
 ---
 
 GeniusTasker is the shared record of progress. The agent runs in the user's own
@@ -12,6 +12,14 @@ require an explicit reporting request or agreement before sending; project work
 and ordinary tool failures are not automatically feedback reports.
 
 For “document my project”, “rédige le guide” or a team handbook, use the [Documentation skill](../geniustasker-memory/SKILL.md) and `memory-editorial`. Start from the reader’s questions and the user’s sources. A request for a guide alone authorizes neither a ticket backlog nor a repository mirror.
+
+## When a request contains a plan
+
+Use the [planning skill](../geniustasker-planning/SKILL.md) or `tasker_workflow` topic `planning` for several deliverables, phases or handoffs. In the first proposal show how the user could find the work again. Use the project’s vocabulary even when the user has never mentioned tags, checklists or dependencies.
+
+For example, “For pre-release, check installation and first launch. For the final release, update the listing and publish after sign-off.” Offer to group tickets with the project’s matching tags. Put both checks on one test ticket. The listing can start now. Only publishing waits for sign-off. Carry over agreed deadlines and suggest following the decision if someone needs updates.
+
+Use only the parts that help this request. A proposal stays read-only. Keep an authorized write within scope. Creating shared labels, moving existing work, subscribing and changing account alerts are distinct choices. Skip extra setup on a simple status question.
 
 ## Start from the work
 
