@@ -10,6 +10,36 @@ import { connectLocalMcp } from './fixtures/local-mcp.mjs';
 
 const guidance = (kind) => commandHelp({ kind }).guidance;
 
+test('phase labels, agreed dates and real prerequisites reach the right ticket fields', () => {
+  const ordinary = guidance('task.create').exampleData;
+  const rich = guidance('ticket.create').exampleData;
+  const amendment = guidance('task.update').exampleData;
+  const known = new Set(['prep-tag-id', 'print-tag-id', 'venue-tag-id']);
+  for (const draft of [ordinary, rich.planning, amendment]) {
+    assert.ok(draft.tags.length);
+    assert.ok(draft.tags.every((id) => known.has(id)));
+    assert.equal(new Set(draft.tags).size, draft.tags.length);
+  }
+  assert.equal(ordinary.dueDate, undefined);
+  assert.equal(ordinary.enableDueDate, undefined);
+  assert.equal(rich.tags, undefined);
+  assert.equal(rich.details.tags, undefined);
+  assert.equal(rich.planning.dependencies, undefined);
+  assert.equal(rich.details.enableDueDate, true);
+  assert.equal(new Date(rich.details.dueDate).toISOString(), '2027-01-15T15:00:00.000Z');
+  assert.deepEqual(rich.details.dependencies, ['export-ticket-id']);
+  assert.deepEqual(amendment.tags, ['venue-tag-id', 'print-tag-id']);
+  assert.deepEqual(amendment.dependencies, ['existing-prerequisite-id', 'export-ticket-id']);
+  const tag = guidance('tag.create').exampleData;
+  assert.ok(tag.name.length >= 2 && tag.name.length <= 14);
+  assert.ok(Number.isInteger(tag.backgroundColor) && Number.isInteger(tag.textColor));
+  assert.deepEqual(guidance('task.follow').exampleData, { follow: true });
+  for (const draft of [ordinary, rich.details, amendment]) {
+    assert.equal(draft.follow, undefined);
+    assert.equal(draft.completionDelivery, undefined);
+  }
+});
+
 test('one result, an independent handoff and a check use distinct command shapes', () => {
   const data = (kind) => guidance(kind).exampleData;
   const exportTask = data('task.create');
@@ -134,6 +164,8 @@ test('CLI and local MCP explain complex writes offline without preparing one', a
     'ticket.brief.save',
     'ticket.plan',
     'task.report',
+    'task.follow',
+    'tag.create',
     'checklist.move',
     'memory.page.update',
     'memory.page.delete',

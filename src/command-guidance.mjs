@@ -18,7 +18,7 @@ const paragraph = { id: 'intro', kind: 'markdown', text: 'How the review works.'
 const guidance = {
   'ticket.create': [
     'planning',
-    'Reuse matches. Use a new UUID and null expectedRevision. Basic requires kind Ticket. Omit parent and planning there. Assign later with task.update. This Details example uses planning.changeOwner and the approved member’s userId in planning.owner. With hierarchy enabled, parent is the immediate Epic or Ticket ID. Repeat title (3 to 200 characters) in details with description. New rich text needs expectedDocumentVersion 0. Verify owner, parent and dependencies.',
+    'New UUID, null expectedRevision. In Basic use Ticket, omit parent and planning, then task.update. In Details put existing phase tag IDs in planning.tags and approved userId in planning.owner with changeOwner. Only use parent for hierarchy. Repeat title in details. Use details for prerequisites and agreed deadlines. New rich text needs expectedDocumentVersion 0.',
     {
       title: ticketTitle,
       kind: 'Ticket',
@@ -26,11 +26,13 @@ const guidance = {
         title: ticketTitle,
         description: 'One badge per attendee on the approved list.',
         estimateDays: 0.5,
+        enableDueDate: true,
+        dueDate: '2027-01-15T16:00:00+01:00',
         dependencies: ['export-ticket-id'],
         documentContent: JSON.stringify([{ insert: 'Compare the badge count with the export.\n' }]),
         expectedDocumentVersion: 0,
       },
-      planning: { changeOwner: true, owner: 'print-user-id' },
+      planning: { changeOwner: true, owner: 'print-user-id', tags: ['print-tag-id'] },
     },
   ],
   'ticket.brief.save': [
@@ -46,11 +48,12 @@ const guidance = {
   ],
   'task.create': [
     'planning',
-    'Match existing work first. Use a new ID and null expectedRevision for one missing outcome. Give a testable result. In Basic or Details set owner only for a confirmed assignment using the approved member’s userId. Verify the saved owner. Base estimateDays on effort. Justify impact from real consequences. Leave unknown dates out. Use checklist.create for small checks and ticket.create for hierarchy or a rich brief.',
+    'Match existing work first. Use a new ID and null expectedRevision per result. Group phases with existing project tag IDs in tags. In Basic or Details assign by approved userId. Verify the owner. Base estimateDays on effort. Pair enableDueDate=true with a zoned dueDate only for an agreed deadline. Use checklist.create for small checks, dependencies for required outputs and ticket.create for hierarchy or rich text.',
     {
       title: 'Export the approved attendee list',
       description: 'The file contains one row per confirmed attendee and excludes cancellations.',
       owner: 'registration-user-id',
+      tags: ['prep-tag-id'],
       estimateDays: 0.5,
       importance: 'Important',
       importanceReason: 'The venue needs this list to print the badges.',
@@ -59,13 +62,16 @@ const guidance = {
   'task.update': [
     'planning',
     task +
-      'Send only requested changes. In Basic or Details set owner to the approved member’s userId for an assignment. For a real blocker, update the waiting ticket’s dependencies. Read the complete list and preserve every other prerequisite. Replace example IDs with actual same-project IDs. Use ticket.brief.save for rich text, ticket.plan for placement in Details and run.patch under your own claim. Verify availability before a status change.',
-    { dependencies: ['existing-prerequisite-id', 'export-ticket-id'] },
+      'Send only authorized fields. In Basic or Details assign by approved userId. To add a phase, read tags in this project and merge its ID with existing tags. Put dependencies on the waiting ticket for real blockers. Both lists replace. Preserve other tags and prerequisites. Never build from partial reads. For an agreed deadline pair enableDueDate=true with zoned dueDate. Use ticket.brief.save for rich text, ticket.plan for placement in Details and run.patch under your own claim. Check availability before changing status.',
+    {
+      tags: ['venue-tag-id', 'print-tag-id'],
+      dependencies: ['existing-prerequisite-id', 'export-ticket-id'],
+    },
   ],
   'task.report': [
     'project-work',
     task +
-      'Use Working, NeedsInformation or NeedsReview on open work. Include nextSteps for a waiting phase. Use HTTPS links for evidence. Read back workPhase and the immutable report in comments. Correct mistakes with a new report.',
+      'Working, NeedsInformation and NeedsReview describe current work. Use project tags for release phases. Include nextSteps for a waiting phase. Use HTTPS links for evidence. Read back workPhase and the immutable report in comments. Correct mistakes with a new report.',
     {
       phase: 'NeedsInformation',
       summary: 'The draft is ready for review.',
@@ -77,7 +83,7 @@ const guidance = {
   'task.follow': [
     'project-work',
     task +
-      'Set follow for the connected person only. Skip a matching current state. For an explicit opt-out on reassignment, following false alone is inconclusive. Check the original receipt first. Retry an uncertain operation unchanged in the original session on the same connection and profile. Without a confirmed opt-out, send data.follow false once for this ticket. Check following after the write. This preference is independent of notification settings and favorites.',
+      'Offer to follow a key handoff when useful. Only on request, set follow for the connected person on this ticket with tasks:read and tasks:follow. Skip a matching current state. For an explicit opt-out on reassignment, following false alone is inconclusive. Check the original receipt first. Retry an uncertain operation unchanged in the original session on the same connection and profile. Without a confirmed opt-out, send data.follow false once for this ticket. Verify following. For alerts check ticket_comments or ticket_updates, plus agent_activity for agent actions. Keep settings unchanged. Delivery is unconfirmed.',
     { follow: true },
   ],
   'task.archive': [
@@ -269,7 +275,8 @@ const guidance = {
   ],
   'tag.create': [
     'planning',
-    'Check existing tags first. Supply a new ID, a name and numeric backgroundColor and textColor values matching the requested colors.',
+    'Read tags in this project first. Reuse an existing match. Propose a missing shared label for a recurring phase. Create only with approval, tasks:write and project administration rights. Use a fresh ID, null expectedRevision, a name of 2 to 14 characters and integer colors. Verify the ID before assigning. Creating a tag does not label tickets.',
+    { name: 'Print', backgroundColor: -14273705, textColor: -1 },
   ],
   'tag.update': [
     'planning',
