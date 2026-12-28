@@ -11,6 +11,37 @@ export function agentPresentation(value) {
   return result;
 }
 
+// Suggest only the planning choices this profile can inspect. A suggestion
+// is useful even for a read-only proposal and makes no claim about writes.
+function planningHints(collections) {
+  if (!Array.isArray(collections)) {
+    return;
+  }
+  const fields = collections.find((entry) => entry?.id === 'tasks')?.fields;
+  if (!Array.isArray(fields)) {
+    return;
+  }
+  const has = (id) => collections.some((entry) => entry?.id === id);
+  const choices = {};
+  if (fields.includes('tags') && has('tags')) {
+    choices.tags =
+      'Offer project tags for recurring phases. Read tags first and reuse matching IDs.';
+  }
+  if (has('checklist')) {
+    choices.checklist =
+      'Keep checks for one outcome together. Split for separate ownership or acceptance.';
+  }
+  if (fields.includes('dependencies')) {
+    choices.dependencies = 'Link the waiting ticket to the output it actually needs.';
+  }
+  if (fields.includes('dueDate') && fields.includes('enableDueDate')) {
+    choices.dueDate = 'Use agreed deadlines. Clarify unclear dates or time zones.';
+  }
+  if (Object.keys(choices).length) {
+    return { workflowTopic: 'planning', suggestions: choices };
+  }
+}
+
 /** Discovery only describes the connected profile. Effective project membership,
  * contribution mode and per-ticket authorization are checked by the service. */
 export function withFeedbackDiscovery(capabilities) {
@@ -24,6 +55,7 @@ export function withFeedbackDiscovery(capabilities) {
     (collections === undefined ||
       (Array.isArray(collections) && collections.some((entry) => entry?.id === id)));
   const canReadTickets = canRead('tasks:read', 'tasks');
+  const taskPlanning = canReadTickets && planningHints(collections);
   const canCheckAlerts =
     capabilities?.notificationSettingsRead === true &&
     Array.isArray(permissions) &&
@@ -49,6 +81,7 @@ export function withFeedbackDiscovery(capabilities) {
   };
   return {
     ...capabilities,
+    ...(taskPlanning ? { taskPlanning } : {}),
     ...(ticketAlerts ? { ticketAlerts } : {}),
     firstMission: {
       workflowTopic: 'first-mission',

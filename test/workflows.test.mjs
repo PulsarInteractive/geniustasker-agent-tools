@@ -600,6 +600,44 @@ test('project guidance is served intact by real local MCP without credentials or
   assert.deepEqual(await readdir(root), ['runtime']);
 });
 
+test('planning suggestions depend on readable collections and fields, never on a write promise', () => {
+  const permissions = ['tasks:read'];
+  const tasks = { id: 'tasks', fields: ['tags', 'dependencies', 'enableDueDate', 'dueDate'] };
+  const tags = { id: 'tags', fields: ['name'] };
+  const checklist = { id: 'checklist' };
+  const snapshot = {
+    permissions,
+    collections: [tasks, tags, checklist],
+    writesAvailable: false,
+    commands: [],
+  };
+  const result = withFeedbackDiscovery(snapshot);
+  const hints = result.taskPlanning;
+  assert.equal(workflow({ topic: hints.workflowTopic }).topic, 'planning');
+  assert.deepEqual(Object.keys(hints.suggestions).sort(), [
+    'checklist',
+    'dependencies',
+    'dueDate',
+    'tags',
+  ]);
+  assert.deepEqual(result.commands, []);
+  assert.equal(result.writesAvailable, false);
+  assert.equal(result.ticketAlerts.workflowTopic, 'projects');
+  assert.equal(snapshot.taskPlanning, undefined);
+  for (const change of [
+    { permissions: ['tasks:write'] },
+    { collections: [{ id: 'memory' }] },
+    { collections: [tags, checklist] },
+    { collections: [{ id: 'tasks', fields: ['tags', 'dueDate'] }] },
+    { collections: [{ id: 'tasks' }, tags] },
+    { collections: undefined },
+  ]) {
+    assert.equal(withFeedbackDiscovery({ ...snapshot, ...change }).taskPlanning, undefined);
+  }
+  const short = withFeedbackDiscovery({ ...snapshot, collections: [tasks] });
+  assert.deepEqual(Object.keys(short.taskPlanning.suggestions).sort(), ['dependencies', 'dueDate']);
+});
+
 test('first mission checks both the read grant and the collections on this connection', () => {
   const permissions = ['projects:read', 'tasks:read'];
   for (const [ids, canListProjects, canReadTickets] of [
