@@ -600,6 +600,18 @@ test('project guidance is served intact by real local MCP without credentials or
   assert.deepEqual(await readdir(root), ['runtime']);
 });
 
+test('find a phase by project tag ID without treating title lookup as a tag filter', () => {
+  const read = tools.find((tool) => tool.name === 'tasker_read_tasks');
+  const search = tools.find((tool) => tool.name === 'tasker_task_search');
+  for (const collection of ['tasks', 'tags']) {
+    assert.ok(read.inputSchema.properties.collection.enum.includes(collection));
+  }
+  assert.ok(!('tags' in search.inputSchema.properties || 'tag' in search.inputSchema.properties));
+  const plan = workflow({ topic: 'planning' }).steps.join(' ');
+  assert.match(plan, /tasker_read_tasks.*data\.tags/);
+  assert.match(plan, /tasker_task_search.*tag filter/);
+});
+
 test('planning suggestions depend on readable collections and fields, never on a write promise', () => {
   const permissions = ['tasks:read'];
   const tasks = { id: 'tasks', fields: ['tags', 'dependencies', 'enableDueDate', 'dueDate'] };

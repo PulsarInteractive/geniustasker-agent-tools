@@ -41,6 +41,14 @@ Replace the example IDs. The tags array replaces the whole list. Omit unrelated 
 
 For ordinary creation use `task.create` with fields directly in `data`. For rich content or hierarchy in Details, `ticket.create` accepts `data.planning.tags` and `data.details` holds the repeated title, description, any dependencies and both deadline fields. In Basic, omit `parent` and `planning` and apply tags with `task.update` after reading the new ticket. Discover commands on the current connection. If grouping is unavailable, keep the same headings in the draft and say which labels remain unsaved.
 
+### Find the tickets in one phase
+
+In the app, select the project tag in the task filters. With MCP, `tasker_task_search` matches a number, ID, title or status. It has no tag filter. A ticket titled “Publish the listing” can belong to Final, while “Final draft” can belong to Pre-release.
+
+1. Resolve the name to one tag ID in this project. For a known set of tickets, read only those IDs. For the entire active group, use `tasker_read_tasks` with that `scope`, `collection` set to `tasks` and `archive` set to `active`.
+2. Compare the ID with each ticket’s `data.tags`. Keep other labels. Follow `nextAfter` as `after` with the original epoch, checkpoint and filters, even across an empty page. If the snapshot changes, restart the read before combining results.
+3. State the scope of the answer. If a limit interrupts the read or tags are unavailable, describe the gap. A partial result cannot establish an empty group. Leave archived tickets out unless specifically requested and authorized.
+
 ## Find an existing outcome first
 
 If a search for `L'invitation` misses `L’invitation`, try `invitation` within
