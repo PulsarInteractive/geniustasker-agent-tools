@@ -231,8 +231,8 @@ when `reset_required` is returned. An offline copy cannot establish current
 access. Keep the linked page ID if its target becomes unavailable. Read the
 current record before editing and preserve its revision.
 
-For a repository documentation mirror, use the documentation skill and packaged
-`docs/DOCUMENTATION_SYNC.md`: check at least once per working day before relying
+For a repository documentation mirror, use the documentation skill and the
+[documentation sync guide](../../docs/DOCUMENTATION_SYNC.md). Check at least once per working day before relying
 on the local copy. Sync only within an authorized mirror workflow.
 
 ## Storage and deletion

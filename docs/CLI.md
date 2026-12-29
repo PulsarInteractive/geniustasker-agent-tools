@@ -206,9 +206,9 @@ and offers `tasker_identity`, `tasker_capabilities`, `tasker_projects` and
 `tasker_changes` and `tasker_watch` support resumable changes and bounded waits.
 Only MCP JSON-RPC is written to stdout. This is a local
 stdio integration, not a hosted MCP service or a marketplace-approved plugin.
-The bundled `skills/geniustasker/` folder can be copied into the skill directory
-supported by your chosen agent. Specific clients may use a different config
-format; their integration guides and release validation remain separate work.
+To use the skills separately, [export all six skills and their guides](INTEGRATIONS.md#install-skills-separately)
+from the public repository. Keep the six folders together so the agent can follow
+links between skills.
 
 ## Paging and failures
 
