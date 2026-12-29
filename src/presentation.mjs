@@ -25,7 +25,7 @@ function planningHints(collections) {
   const choices = {};
   if (fields.includes('tags') && has('tags')) {
     choices.tags =
-      'Offer project tags for recurring phases. Read tags first and reuse matching IDs.';
+      'Offer tags for phases. Reuse project tag IDs. Suggest Group by for a personal view.';
   }
   if (has('checklist')) {
     choices.checklist =
@@ -67,8 +67,8 @@ export function withFeedbackDiscovery(capabilities) {
     follow:
       permissions.includes('tasks:follow') &&
       commands.some((command) => command.kind === 'task.follow')
-        ? 'Read following on the selected ticket before changing your subscription with task.follow.'
-        : 'Read following on the selected ticket. This profile cannot change the subscription.',
+        ? 'Offer to follow a key sign-off or blocker. Check following first. Use task.follow only on request for that ticket.'
+        : 'Check following on a key sign-off or blocker. This profile cannot change the subscription.',
     projects: !canCheckAlerts
       ? 'This profile cannot verify notification choices.'
       : capabilities.notificationSettingsWrite === true &&
@@ -76,7 +76,7 @@ export function withFeedbackDiscovery(capabilities) {
         ? 'Read tasker_notification_settings. Ask before changing any personal choice.'
         : 'This profile can read tasker_notification_settings but cannot change those choices.',
     purposes:
-      'projects covers assignments to you. Check mentions separately. project_questions covers openings and closures for recipients. Answers never trigger alerts. Check ticket_comments and ticket_updates for a followed ticket. Agent activity also needs agent_activity.',
+      'projects covers assignments to you. Check mentions and deadlines separately. project_questions covers openings and closures for recipients. Answers never trigger alerts. Check ticket_comments and ticket_updates for a followed ticket. Agent activity also needs agent_activity.',
     delivery: 'Following and a saved preference cannot confirm device delivery.',
   };
   return {

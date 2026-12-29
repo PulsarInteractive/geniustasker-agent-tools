@@ -23,6 +23,16 @@ Start with a read-only proposal. Reuse the current validation ticket and offer t
 
 Suggest following the validation ticket if a decision matters. A request for a plan leaves subscriptions unchanged. Checking the last item grants no approval and never publishes anything.
 
+### Show sections without editing the project
+
+If you want to see the release by phase, open **More → Task views → Planning and saved views** in the project. In **View settings** choose **Group by → Tag** and **Apply**. Choose **Assignee** to see who is responsible, or **No grouping** for the plain list. This choice stays on your device for this project.
+
+On a narrow screen, expand the current view, for example **View · List**, or **Options** if that is the control shown.
+
+In French, look for **Plus → Vues des tâches → Planification et vues enregistrées**, then **Réglages de la vue → Grouper par → Étiquette** or **Responsable**. Confirm with **Appliquer**.
+
+An agent can group its answer using existing labels or assignees. It cannot change that display preference through MCP. A ticket tagged both **Mobile** and **Pre-release** can appear in both sections. Count that ticket once in the total. If only part of the project is visible, say which tickets the count covers.
+
 ### Save an approved grouping
 
 Read `tags` in the project through `tasker_read_tasks` or `tasker_resources`, following every continuation. Reuse IDs, preserve existing labels and check the [shared tag rules](CLI.md#custom-project-tags) for missing labels. A tag groups tickets for filtering. Creating or moving an Epic changes the work breakdown. A saved filter changes shared configuration. Choose these independently.

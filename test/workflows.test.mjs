@@ -612,6 +612,29 @@ test('find a phase by project tag ID without treating title lookup as a tag filt
   assert.match(plan, /tasker_task_search.*tag filter/);
 });
 
+test('grouping a personal view preserves tickets, shared settings and unique totals', () => {
+  const plan = workflow({ topic: 'planning' }).steps.join(' ');
+  assert.match(plan, /View settings.*Group by.*Tag.*Assignee/);
+  assert.match(plan, /on this device/i);
+  assert.match(plan, /count.*ticket ID.*once/i);
+  const permissions = ['tasks:read'];
+  const collections = [
+    { id: 'tasks', fields: ['tags', 'owner'] },
+    { id: 'tags', fields: ['name'] },
+  ];
+  const result = withFeedbackDiscovery({ permissions, collections, commands: [] });
+  assert.match(result.taskPlanning.suggestions.tags, /Group by/);
+  assert.match(result.ticketAlerts.purposes, /deadlines.*ticket_comments.*ticket_updates/);
+  assert.match(result.ticketAlerts.follow, /cannot change/);
+  const allowed = withFeedbackDiscovery({
+    permissions: [...permissions, 'tasks:follow'],
+    collections,
+    commands: [{ kind: 'task.follow' }],
+  });
+  assert.match(allowed.ticketAlerts.follow, /sign-off or blocker.*only on request/i);
+  assert.match(allowed.ticketAlerts.follow, /following/);
+});
+
 test('planning suggestions depend on readable collections and fields, never on a write promise', () => {
   const permissions = ['tasks:read'];
   const tasks = { id: 'tasks', fields: ['tags', 'dependencies', 'enableDueDate', 'dueDate'] };

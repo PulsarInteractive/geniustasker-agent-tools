@@ -15,7 +15,7 @@ For “document my project”, “rédige le guide” or a team handbook, use th
 
 ## When a request contains a plan
 
-Use the [planning skill](../geniustasker-planning/SKILL.md) or `tasker_workflow` topic `planning` for several deliverables, phases or handoffs. In the first proposal show how the user could find the work again. Use the project’s vocabulary even when the user has never mentioned tags, checklists or dependencies.
+Use the [planning skill](../geniustasker-planning/SKILL.md) or `tasker_workflow` topic `planning` for several deliverables, phases or handoffs. In the first proposal show how the user could find the work again. For a view by phase or assignee, group the answer using existing tags or owners. Count each ticket once. The app saves Group by on the user’s device. Use the project’s vocabulary even when the user has never mentioned tags, checklists or dependencies.
 
 For example, “For pre-release, check installation and first launch. For the final release, update the listing and publish after sign-off.” Offer to group tickets with the project’s matching tags. Put both checks on one test ticket. The listing can start now. Only publishing waits for sign-off. Carry over agreed deadlines and suggest following the decision if someone needs updates.
 
