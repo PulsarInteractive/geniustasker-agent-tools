@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.33
+
+- Plan a release across phases with the project’s existing tags. The planning guide shows how to group tickets by tag or assignee, find work across pages and count a ticket once when it belongs to two groups.
+- Keep checks for a single outcome together, record agreed deadlines and link work that needs a specific result before it can start.
+- The agent can suggest following a key ticket and explain which alerts your connection can manage. When your follow status is available, the agent can also tell you whether you already follow the ticket.
+
 ## 0.1.0-beta.32
 
 - Explain which settings control alerts when a project question opens or closes. To hear when an agent opens a question, enable both project questions and agent activity. Individual answers never trigger alerts.
