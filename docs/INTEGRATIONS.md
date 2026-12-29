@@ -52,12 +52,23 @@ and plugin formats vary; use the host's current documentation.
 
 ## Install skills separately
 
-Clone this repository into a location you control. For a Codex user-level install,
-copy the `geniustasker` and `geniustasker-memory` folders from `skills/` into
-`~/.agents/skills/`, keeping each `SKILL.md`, references and metadata together.
-For Claude use its supported `.claude/skills/` location. Inspect an existing folder
-before replacing it. Restart the agent and invoke `$geniustasker` or
-`$geniustasker-memory` where the host supports named invocation.
+Clone the public repository. From its root, run this command with Node.js 22.13 or later.
+
+```sh
+node bin/export-skills.mjs ./tasker-skills
+```
+
+Choose a new directory. The command works offline and leaves your agent settings alone.
+It gathers all six skills, their menu entries and the guides they link to. Copying
+the original `skills/` folders alone leaves links to the guides behind.
+
+Copy all six folders **inside** `tasker-skills/` together into your host’s skills
+directory, such as `~/.agents/skills/` for Codex or `~/.claude/skills/` for Claude Code.
+Review any existing folders before replacing them. Restart the agent.
+
+Try “We have a preview and a final release. Suggest a plan and wait for my approval.”
+If your host supports named skills, try `$geniustasker-planning` for the plan or
+`$geniustasker` for general project work.
 
 Skills guide workflows; the MCP provides executable tools. The CLI remains useful
 without skills, and skills can use the CLI when an MCP host is not configured.

@@ -53,8 +53,8 @@ keep the existing directory untouched and use a separate location for a
 fresh page export. A local change cannot remove copies already in Git.
 
 Read [the recommended structure](references/structure.md) when organizing new
-knowledge. For configuration and recovery commands, consult the packaged
-`docs/DOCUMENTATION_SYNC.md` or its canonical public repository page.
+knowledge. For configuration and recovery commands, read the
+[documentation sync guide](../../docs/DOCUMENTATION_SYNC.md).
 
 When reconciling new evidence into a source note, follow workflow
 `memory-editorial`. Preserve the language and style of each section, stable
