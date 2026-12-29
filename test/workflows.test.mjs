@@ -612,6 +612,27 @@ test('find a phase by project tag ID without treating title lookup as a tag filt
   assert.match(plan, /tasker_task_search.*tag filter/);
 });
 
+test('the planning skill offers a read-only plan from the skill picker', async () => {
+  const menu = await readFile(
+    new URL('../skills/geniustasker-planning/agents/openai.yaml', import.meta.url),
+    'utf8',
+  );
+  assert.match(menu, /short_description:.*[Gg]roup.*tasks/);
+  assert.match(menu, /default_prompt:.*\$geniustasker-planning.*existing tickets.*without editing/);
+  assert.match(menu, /default_prompt:.*together.*parallel.*decision/);
+});
+
+test('the plugin offers a phased plan without requiring feature names or edits', async () => {
+  const plugin = JSON.parse(await readFile(new URL('../plugin.json', import.meta.url), 'utf8'));
+  const prompts = plugin.extensions['com.openai'].interface.defaultPrompt;
+  const plan = prompts.find((prompt) => /preview.*final release/i.test(prompt));
+  assert.ok(plan);
+  assert.match(plan, /existing tickets.*plan.*sign-off.*unchanged/i);
+  assert.doesNotMatch(plan, /tags|dependencies|checklists/i);
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /docs\/PLANNING.md#plan-a-release-in-two-phases/);
+});
+
 test('grouping a personal view preserves tickets, shared settings and unique totals', () => {
   const plan = workflow({ topic: 'planning' }).steps.join(' ');
   assert.match(plan, /View settings.*Group by.*Tag.*Assignee/);

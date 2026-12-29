@@ -71,6 +71,23 @@ can find unarchived tickets by title, number or status. Check the matching
 titles and ticket numbers before choosing. ChatGPT can then read just that
 ticket for its current details.
 
+### Plan a release across phases
+
+Try “Before launch, test installation, first use and saving a file. For the
+release, update the store listing by 16:00 Brussels time on 15 January 2027.
+We can publish once the team signs off on testing. Show me a plan first.”
+
+The assistant should find related work and suggest project tags for the two
+phases. One validation ticket can hold the three checks. The store listing
+has a deadline and can move ahead while testing continues. Publication
+depends on sign-off. If your connection supports it, you can separately
+ask to follow the validation ticket.
+
+Review the [two-phase plan](PLANNING.md#plan-a-release-in-two-phases)
+before asking the assistant to save anything. To change only what you see
+in the app, [group your view](PLANNING.md#show-sections-without-editing-the-project)
+by tag or assignee.
+
 ### Follow a ticket and check alerts
 
 Try “Follow ticket [ID] in project [ID]. Check whether I can get an alert

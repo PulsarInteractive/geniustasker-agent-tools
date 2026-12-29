@@ -4,6 +4,10 @@ Keep a reusable task selection for a project’s members. Filters are separate
 from personal list and table preferences. A new filter leaves project settings
 and tags unchanged.
 
+If you just want to see your tasks in sections, [group your view by tag or
+assignee](PLANNING.md#show-sections-without-editing-the-project). You can do
+this on your own device without creating a shared filter.
+
 Discover `capabilities` before using this guide. The connected service must
 advertise `filters` and `filter.create`, `filter.update`, `filter.delete`.
 Client support alone does not prove those operations are deployed.

@@ -19,6 +19,7 @@
         "capabilities": ["Read", "Write"],
         "defaultPrompt": [
           "Review the current work in my chosen GeniusTasker project. Find matching tickets, summarize progress and suggest a next step. Wait for my approval before making changes.",
+          "We have a preview and a final release coming up. Check our existing tickets and draft a plan for each phase. Show what can start now and what needs sign-off. Leave the project unchanged.",
           "Help a new teammate understand my project. Read the approved sources, propose a short illustrated guide and show me what needs verification before publishing."
         ]
       }

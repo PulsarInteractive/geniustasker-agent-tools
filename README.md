@@ -31,6 +31,10 @@ Ask your connected agent: “Show my GeniusTasker account, the project and what 
 
 Try “Draft a guide to this project for someone joining today. Use the approved wiki, walk through one real example and show which decisions are still open.” Start in [Documentation](skills/geniustasker-memory/SKILL.md). A [repository mirror](skills/geniustasker-documentation/SKILL.md) is a separate choice.
 
+Try “We have a preview and a final release coming up. The preview needs installation and first-launch checks. We also need a store listing update. Only publishing needs sign-off. Check existing tickets and show me a plan. Leave the project unchanged.”
+
+The [planning skill](skills/geniustasker-planning/SKILL.md) can suggest project tags for the two phases, keep both checks on one ticket and show that only publishing needs sign-off. See [the release example](docs/PLANNING.md#plan-a-release-in-two-phases) for deadlines and follow-up.
+
 ## What you can do
 
 | Area                | Features                                                       |

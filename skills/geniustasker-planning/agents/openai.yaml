@@ -1,4 +1,4 @@
 interface:
   display_name: 'Plan tasks and shared project workflows'
-  short_description: 'Plan tasks and shared project workflows'
-  default_prompt: 'Use $geniustasker-planning to check current tickets and propose the next steps without editing them.'
+  short_description: 'Group related tasks, plan deadlines and flag handoffs'
+  default_prompt: 'Use $geniustasker-planning to check existing tickets and propose a plan without editing them. Show what belongs together, what can run in parallel and where a decision is needed.'

@@ -7,7 +7,7 @@ See [how to resume from an existing ticket](FIRST_MISSION.md#resume-a-discussion
 | What you want               | Workflow topic  | Operations                                                                                     |
 | --------------------------- | --------------- | ---------------------------------------------------------------------------------------------- |
 | Find and resume work        | `project-work`  | Match existing tickets, check the last verified result and identify the next action            |
-| Plan a deliverable          | `planning`      | Review dependencies and propose a plan before any authorized updates                           |
+| Plan a release or project   | `planning`      | Suggest phases, checks, deadlines and handoffs before making any changes                       |
 | Diagnose a refused save     | `storage`       | Preserve the draft, identify the affected allowance and check who owns it                      |
 | Reuse a task procedure      | `protocols`     | Inspect immutable versions, bind variables, preview and explicitly materialize bounded batches |
 | Work on a project           | `projects`      | Check project permissions, create or edit tickets, link tasks, and archive or restore work     |
